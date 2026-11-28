@@ -28,3 +28,17 @@ it.each([
     expect(track.id).toBe(previous?.id ?? 4 + arrivals.indexOf(track.label));
   }
 });
+
+it('evicts older missed tracks before a previously refreshed track', () => {
+  const tracker = new ObjectTracker({ minHits: 1, maxTracks: 3 });
+  const initial = tracker.update(['a', 'b', 'c'].map(detection), 1000);
+
+  tracker.update(['a'].map(detection), 1100);
+
+  const tracks = tracker.update(['d', 'e'].map(detection), 1200);
+
+  expect(tracks.map((track) => track.label)).toEqual(['a', 'd', 'e']);
+  expect(tracks.map((track) => track.id)).toEqual([initial[0].id, 4, 5]);
+  expect(tracks[0]).toEqual({ ...initial[0], seenMs: 1100, hits: 2, missed: 1, coasting: true });
+  expect(tracker.size).toBe(3);
+});

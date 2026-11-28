@@ -13,14 +13,7 @@ export interface PersonCameraInput {
 
 let stage: LiveStage | null = null;
 
-export async function personCameraChecks(input: PersonCameraInput | { close: true }) {
-  if ('close' in input) {
-    stage?.dispose();
-    stage = null;
-
-    return null;
-  }
-
+export async function personCameraChecks(input: PersonCameraInput) {
   stage ??= new LiveStage([64, 64]);
   stage.setModel(input.model);
   stage.setViews([input.view]);

@@ -77,21 +77,26 @@ it('opens a finished arm, composes and downloads a transparent PNG while preserv
     await expectPanelReadable(panel);
     await panel.getByRole('button', { name: 'Frame Scene', exact: true }).click();
 
-    const delivered = app.page.waitForEvent('download');
+    const exportPng = panel.getByRole('button', { name: 'Export PNG', exact: true });
 
+    await exportPng.click({ trial: true });
     await startCompositionTrace(app.page);
-    await panel.getByRole('button', { name: 'Export PNG', exact: true }).click();
-    await app.page.locator(shown('[data-layer-row]')).filter({ hasText: parts[1].name }).first().click();
-    await expect
-      .poll(() =>
-        app.page.evaluate(() =>
-          (window as unknown as { __studio: { selection: () => string[] } }).__studio.selection(),
-        ),
-      )
-      .toEqual([parts[1].id]);
-    await app.page.locator(shown('[data-layer-row]')).filter({ hasText: parts[0].name }).first().click();
 
-    const download = await delivered;
+    const [download] = await Promise.all([
+      app.page.waitForEvent('download'),
+      (async () => {
+        await exportPng.click();
+        await app.page.locator(shown('[data-layer-row]')).filter({ hasText: parts[1].name }).first().click();
+        await expect
+          .poll(() =>
+            app.page.evaluate(() =>
+              (window as unknown as { __studio: { selection: () => string[] } }).__studio.selection(),
+            ),
+          )
+          .toEqual([parts[1].id]);
+        await app.page.locator(shown('[data-layer-row]')).filter({ hasText: parts[0].name }).first().click();
+      })(),
+    ]);
     const timing = await stopCompositionTrace(app.page);
 
     await mkdir('scratch', { recursive: true });

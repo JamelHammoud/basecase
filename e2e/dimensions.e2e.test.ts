@@ -1,9 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { bracketAndServo, tunedAnswer } from '../src/agent/fixtures/tunedBracket';
 import type { ScenePart } from '../src/types/robotics';
 import { openApp, partCount, type App } from './harness';
+import { appAttempt } from './appAttempt';
 
 let app: App;
+let attempt: ReturnType<typeof appAttempt>;
 
 type Studio = {
   load: (r: unknown) => void;
@@ -21,12 +23,16 @@ const placed = () =>
     return { plate: at('bracket').cad!.baseSize[1], servo: at('servo').position[1] };
   });
 
-beforeAll(async () => {
-  app = await openApp({ 'cad-tune': tunedAnswer(3) });
+beforeEach(async () => {
+  attempt = appAttempt(
+    async () => undefined,
+    () => openApp({ 'cad-tune': tunedAnswer(3) }),
+  );
+  app = await attempt.ready;
 }, 120000);
 
-afterAll(async () => {
-  await app?.close();
+afterEach(async () => {
+  await attempt?.close();
 });
 
 describe('Dimensions in the Inspector', () => {
@@ -59,7 +65,7 @@ describe('Dimensions in the Inspector', () => {
     ]);
     await expect.poll(() => wall.inputValue()).toBe('3');
 
-    await app.page.keyboard.press('Meta+z');
+    await app.page.keyboard.press('ControlOrMeta+z');
 
     await expect.poll(placed).toEqual(before);
     expect(app.errors).toEqual([]);

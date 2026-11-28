@@ -128,6 +128,32 @@ it('does not acquire resources for setup that was already cancelled', async () =
   expect(state.servers).toHaveLength(0);
 });
 
+it.each([false, true])('retires an unresponsive worker even when browser cleanup rejects: %s', async (fails) => {
+  const running = Promise.withResolvers();
+  const interrupted = new Error('Browser closed during rendering');
+  const cleanup = new Error('Browser cleanup failed');
+  const page = { evaluate: vi.fn().mockResolvedValueOnce(undefined).mockReturnValue(running.promise) };
+  const close = vi.fn(async () => {
+    running.reject(interrupted);
+
+    if (fails) throw cleanup;
+  });
+
+  state.launch.mockResolvedValue({ pages: () => [page], close });
+
+  const worker = await openOffscreenWorker('fixture.ts', 'capture');
+  const request = worker.run({ render: true });
+  const rejected = expect(request).rejects.toBe(interrupted);
+
+  if (fails) await expect(worker.close()).rejects.toBe(cleanup);
+  else await worker.close();
+
+  await rejected;
+  expect(page.evaluate).toHaveBeenCalledTimes(2);
+  expect(close).toHaveBeenCalledOnce();
+  expect(state.servers[0].listening).toBe(false);
+});
+
 it('rejects cancellation that arrives as worker initialization finishes', async () => {
   const initialized = Promise.withResolvers();
   const controller = new AbortController();

@@ -201,7 +201,7 @@ export async function openOffscreenWorker(
       run: <T>(argument: unknown) => runWorker<T>(page, argument),
     };
   } catch (error) {
-    await close().finally(() => Promise.allSettled(acquiring));
+    await Promise.allSettled([close(), ...acquiring]);
 
     throw error;
   }

@@ -59,14 +59,14 @@ it('deducts time already spent in setup from the Chrome launch budget', async ()
   }
 });
 
-it('closes the server when browser cleanup fails after a page error', async () => {
+it('preserves the page error and closes the server when browser cleanup fails', async () => {
   const close = vi.fn().mockRejectedValue(new Error('Browser stopped'));
 
   const page = { evaluate: async () => Promise.reject(new Error('Page failed')) };
 
   state.launch.mockResolvedValue({ newPage: async () => page, pages: () => [page], close });
 
-  await expect(openOffscreenWorker('fixture.ts', 'capture')).rejects.toThrow('Browser stopped');
+  await expect(openOffscreenWorker('fixture.ts', 'capture')).rejects.toThrow('Page failed');
   expect(close).toHaveBeenCalledOnce();
   expect(state.servers[0].listening).toBe(false);
 });

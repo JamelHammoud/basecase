@@ -46,6 +46,14 @@ A fresh Node worker per existing fixture on an Apple M5 Pro, Node 26.13.0, match
 
 A scratch comparison against the previous resolver matched complete matrices for 9,200 queries across 200 deterministic 40-edge graphs, including cycles, disconnected roots and unknown frames. On 300- and 600-link star trees, complete root resolution reduced edge reads from 1,201 and 2,401 to 603 and 1,203. The permanent tests assert these new counts. These are deterministic operation counts, independent of hardware, without timing assertions or a claim about complete rendering time. Parent walks remain proportional to candidate depth and are bounded on malformed cycles. No cross-call cache is introduced.
 
+## Frame membership scans without copying edges
+
+A whole-app search found one shared frame-membership lookup, `knowsFrame` in `three/viewport/dataFrames.ts`. Both sensor frame resolution and `dataLayers/mapSession.ts` use it. Parent lookup now scans the edge iterator directly and stops at its first match. Anchor and child lookups still return before iteration. No cache survives a query, so mutable mapping trees remain supported.
+
+The 300- and 600-edge fixtures in `dataFrames.test.ts` count iterator advances. A first-parent match now takes one advance instead of the former spread's 301 or 601, including its completion read. A last-parent match takes 300 or 600 instead of 301 or 601. Missing frames still take 301 or 601 advances, while removing the copied edge array and `some` traversal. Anchor and child matches take zero advances. Former counts follow directly from the complete iterator spread. These are operation counts, not timings or whole-render measurements.
+
+The same tests cover unknown frames, empty trees, replaced parents and live parent edits. Existing resolver, sensor drawing and mapping tests retain transform interpolation, placement, disconnected roots and cyclic graph coverage. No user action, label or visible state changes, so help instructions and screenshots remain accurate.
+
 ## Jacobi rotations use scalar row indices
 
 A whole-app search found two Jacobi eigensolvers passing temporary row-index pairs, in `dataLayers/mapMath.ts` and `joints/cylinderFit.ts`. Both now pass indices directly in the original 0–1, 0–2, 1–2 order. Mapping removes three pair arrays per executed sweep, up to 72 per solve at its 24-sweep cap. Cylinder fitting removes its three pair arrays and their containing list per solve. These are source-derived allocation counts, not timings or a claim about whole-map or axis-discovery latency. Engines may already eliminate some temporary allocations.

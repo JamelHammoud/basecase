@@ -154,3 +154,38 @@ it('retains cleanup failure from a late acquisition and attempts that cleanup on
   await expect(attempt.close()).rejects.toBe(failure);
   expect(close).toHaveBeenCalledOnce();
 });
+
+it.each(['database', 'http'])(
+  'retains a pending %s restart until teardown releases its replacement resources',
+  async (stage) => {
+    const fixture = await fleetFixture();
+    const started = Promise.withResolvers();
+    const acquisition = Promise.withResolvers();
+    const replacement = {
+      end: vi.fn(async () => releases.push('replacement database')),
+      close: vi.fn(async () => releases.push('replacement http')),
+    };
+    const operations = { database, http: startService };
+
+    operations[stage].mockImplementationOnce(() => {
+      started.resolve();
+
+      return acquisition.promise;
+    });
+
+    const restarting = fixture.restart();
+
+    await started.promise;
+
+    const joined = fixture.restart();
+    const closing = fixture.close();
+
+    acquisition.resolve(replacement);
+    await Promise.all([restarting, joined, closing]);
+    expect(stage === 'database' ? replacement.end : replacement.close).toHaveBeenCalledOnce();
+    expect(database).toHaveBeenCalledTimes(2);
+    expect(startService).toHaveBeenCalledTimes(2);
+    expect(releases.at(-1)).toBe('postgres');
+    await expect(fixture.restart()).rejects.toThrow('Fleet fixture setup was closed.');
+  },
+);

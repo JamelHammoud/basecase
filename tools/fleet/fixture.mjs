@@ -110,6 +110,23 @@ export async function fleetFixture(options = {}) {
     defer(() => fixtureStep('http.close', () => service?.close()));
 
     const failures = [];
+    let restarting;
+    let retired = false;
+    const restartResources = async () => {
+      const previousService = service;
+
+      service = undefined;
+      await previousService.close();
+
+      const previousPool = pool;
+
+      pool = undefined;
+      await previousPool.end();
+      pool = await fixtureStep('database.migrate', () => database(postgres.url));
+      service = await fixtureStep('http.start', () =>
+        startService({ pool, origin: fixture.origin, assets: options.assets, onError }),
+      );
+    };
     const onError = (error, request) => {
       failures.push({
         method: request.method,
@@ -153,25 +170,22 @@ export async function fleetFixture(options = {}) {
         }),
       anonymous: (suffix) => fetch(`${fixture.origin}/v1${suffix}`),
       async restart() {
-        const previousService = service;
+        if (retired) throw new Error('Fleet fixture setup was closed.');
 
-        service = undefined;
-        await previousService.close();
-
-        const previousPool = pool;
-
-        pool = undefined;
-        await previousPool.end();
-        pool = await fixtureStep('database.migrate', () => database(postgres.url));
-        service = await fixtureStep('http.start', () =>
-          startService({ pool, origin: fixture.origin, assets: options.assets, onError }),
-        );
+        restarting ??= restartResources().finally(() => {
+          restarting = undefined;
+        });
+        await restarting;
       },
     };
 
     service = await fixtureStep('http.start', () =>
       startService({ pool, origin: fixture.origin, assets: options.assets, onError }),
     );
+    defer(async () => {
+      retired = true;
+      await restarting?.catch(() => undefined);
+    });
 
     return fixture;
   });

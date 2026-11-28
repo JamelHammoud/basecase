@@ -1296,3 +1296,6 @@ The complete changed-file selection passes with four local workers and unchanged
 
 
 All fourteen force workflows and the closure controls remain active on every platform with their original five-second callbacks. [Windows observations on Check 46176811374](../notes/testing-cases.md#grip-force-windows-callbacks-on-check-46176811374) distinguish same-revision intermittent deadlines from a repaired physics or force-observation source.
+
+
+[The exact-workload Linux closure observation](../notes/testing-cases.md#grip-force-linux-closure-on-check-46176811374) establishes intermittency only for the three-outcome force-control declaration. All fourteen positive workflows, deterministic retention, persistence, refusal and cancellation assertions stay active with their original deadlines. The other Linux and Windows force callback failures remain separate unresolved boundaries.

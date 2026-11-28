@@ -61,10 +61,15 @@ function appendConformed(output: number[], triangle: Triangle, splits: Map<strin
   for (let j = 0; j < 3; j++) {
     const a = points[j];
     const b = points[(j + 1) % 3];
-    const between = splits.get(pairKey(keyOf(a), keyOf(b))) ?? [];
+    const between = splits.get(pairKey(keyOf(a), keyOf(b)));
+
+    boundary.push(a);
+
+    if (!between?.length) continue;
+
     const ordered = between.slice().sort((p, q) => p.distanceToSquared(a) - q.distanceToSquared(a));
 
-    boundary.push(a, ...ordered);
+    boundary.push(...ordered);
   }
 
   if (boundary.length === 3) return appendTriangle(output, points);

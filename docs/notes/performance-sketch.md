@@ -2,6 +2,16 @@
 
 Implementation: [Sketch](../guide/inspector-and-selection.md#performance-sketch). Shared requirements: [Performance](../guide/performance.md).
 
+## Recovery skips ordering unsplit edges
+
+Whole-app search found one triangle conformation routine in `utils/sketch/recoveryConform.ts`. Imported-part conversion and the original and regenerated sides of recovery verification all use it. Unsplit edges now append their start without constructing a fallback list, copying a list or invoking a sort. Nonempty split lists retain the previous distance comparator and copy, preserving direction and tie order.
+
+For each missing split entry, this removes two empty arrays. An existing empty entry removes one empty array. Both paths remove one sort invocation and its comparator expression. A closed mesh with no unmatched edges already returns early and gains nothing. These are source-derived allocation counts, without heap or interaction timing claims.
+
+On November 28, 2026, `scratch/conform-parity.mjs` compared the actual preceding and changed modules across 500 seeded triangle soups at four scales from 0.001 to 10,000. Every complete Float32 output matched, and all inputs remained unchanged. The fixture includes a collinear T-junction, reversed shared edges and additional seeded triangles. On its two-triangle T-junction, sort instrumentation counted 12 calls before and 7 after, including unchanged split-point preparation. Results are in `scratch/conform-results.json`.
+
+Existing `importRecovery.integration.test.ts` and `importRecoveryLifecycle.test.ts` retain full recognition, regeneration, thickness-edit, persistence and exported-hole coverage. No timeout, retry, exclusion, user action, label or visible state changes. Browser execution remains with CI. Help instructions and screenshots remain accurate because conversion entry points, limits and output geometry stay unchanged.
+
 ## Four-bar seeds encode directly
 
 Whole-app search found one fit-parameter encoder, `encode` in `utils/linkageFit.ts`. The shared synthesis loop calls it for all 36 starts in each crank direction. Sketch Path and agent synthesis therefore both use the direct writes.

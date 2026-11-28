@@ -41,6 +41,9 @@ jobs:
           node --input-type=module -e 'import {diagnosticSelection} from "../tools/loop/lib/diagnosticContract.mjs"; import fs from "node:fs"; const s=diagnosticSelection(JSON.parse(process.env.DIAGNOSTIC)); if(!fs.statSync(s.file).isFile()) throw Error("Missing test file");'
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
       - run: npm ci
+      - name: Prepare the Fleet PostgreSQL image before Linux unit observations
+        if: ${{ fromJSON(inputs.selection).platform == 'linux' && startsWith(fromJSON(inputs.selection).file, 'tools/fleet/') }}
+        run: docker image inspect postgres:18-alpine > /dev/null 2>&1 || docker pull postgres:18-alpine
       - name: Prepare a published unit workload’s pinned native MuJoCo dependency
         if: ${{ !startsWith(fromJSON(inputs.selection).file, 'e2e/') }}
         run: |

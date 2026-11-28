@@ -1,7 +1,9 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { fleetFixture } from './fixture.mjs';
 
 let fixture;
+let fleetOpening;
 let admin;
 let viewer;
 let siteA;
@@ -10,7 +12,8 @@ let robot;
 let role;
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
   admin = await fixture.bootstrap('North');
 
   const other = await fixture.bootstrap('South');
@@ -30,7 +33,7 @@ beforeAll(async () => {
   fixture.other = other;
 });
 
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 it('scopes enumeration, nested sites and forged cross-site or cross-organization IDs', async () => {
   expect((await viewer.list('site')).items.map((item) => item.name).sort()).toEqual(['Floor 2', 'Hospital']);

@@ -1,3 +1,4 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { prepareFacility } from '../../src/fleet/sites/facility';
 import { factoryDxf } from '../../src/fleet/sites/siteFixtures';
 import { writeFile } from 'node:fs/promises';
@@ -7,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { fleetFixture } from './fixture.mjs';
 
 let fixture;
+let fleetOpening;
 let admin;
 let site;
 let robot;
@@ -27,7 +29,8 @@ beforeAll(async () => {
     units: 'mm',
     up: 'Z',
   });
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
   admin = await fixture.bootstrap('Maps');
   site = await admin.create('site', { name: 'Factory' });
   robot = await admin.create('robot', { name: 'Rover', parent: site.id });
@@ -40,7 +43,7 @@ beforeAll(async () => {
   viewer = await admin.enroll('maps-viewer@example.test', [role.id]);
 });
 
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 it('persists the source hash and explicit registration independently of facility floor height', async () => {
   const started = performance.now();

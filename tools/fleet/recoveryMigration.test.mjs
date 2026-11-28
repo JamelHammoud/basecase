@@ -1,3 +1,4 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -9,6 +10,7 @@ import { database } from '../../src/fleet/service/database.mjs';
 import { startService } from '../../src/fleet/service/http.mjs';
 
 let postgres;
+let postgresOpening;
 let root;
 let pool;
 let service;
@@ -19,7 +21,8 @@ const robot = randomUUID();
 const site = randomUUID();
 
 beforeAll(async () => {
-  postgres = await postgresFixture();
+  postgresOpening = fixtureAttempt(postgresFixture);
+  postgres = await postgresOpening.ready;
   root = new Client({ connectionString: postgres.url });
   await root.connect();
   await root.query("SELECT set_config('basecase.recovery_schema',$1,false)", [schema]);
@@ -48,13 +51,18 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await service?.close();
-  await pool?.end();
-  await root?.query(
-    "DO $$ BEGIN EXECUTE format('DROP SCHEMA IF EXISTS %I CASCADE', current_setting('basecase.recovery_schema')); END $$",
+  const resources = new AsyncDisposableStack();
+
+  resources.defer(() => postgresOpening?.close());
+  resources.defer(() => root?.end());
+  resources.defer(() =>
+    root?.query(
+      "DO $$ BEGIN EXECUTE format('DROP SCHEMA IF EXISTS %I CASCADE', current_setting('basecase.recovery_schema')); END $$",
+    ),
   );
-  await root?.end();
-  await postgres?.close();
+  resources.defer(() => pool?.end());
+  resources.defer(() => service?.close());
+  await resources.disposeAsync();
 });
 
 it('migrates a legacy organization through the local command and authorizes its unchanged inventory over HTTP', async () => {

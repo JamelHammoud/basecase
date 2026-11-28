@@ -1,3 +1,4 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { checkedFleetOrigin, StudioPublisher } from '../../electron/fleet/studioPublisher.mjs';
 import { startService } from '../../src/fleet/service/http.mjs';
@@ -5,14 +6,19 @@ import { fleetFixture } from './fixture.mjs';
 import { attachLoopback } from './loopback.mjs';
 
 let fixture;
+let fleetOpening;
 let loopback;
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
 });
 afterAll(async () => {
-  await loopback?.close();
-  await fixture?.close();
+  try {
+    await loopback?.close();
+  } finally {
+    await fleetOpening?.close();
+  }
 });
 
 it('publishes a loopback studio identity through scoped credentials and retains it after disconnect', async () => {

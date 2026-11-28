@@ -20,7 +20,14 @@ export async function subscriptions(pool) {
   const listener = await pool.connect();
   const streams = new Set();
 
-  await listener.query('LISTEN fleet_changes');
+  try {
+    await listener.query('LISTEN fleet_changes');
+  } catch (error) {
+    listener.release(error);
+
+    throw error;
+  }
+
   listener.on('notification', ({ payload }) => {
     const change = JSON.parse(payload);
 
@@ -92,9 +99,16 @@ export async function subscriptions(pool) {
       send(response, 'snapshot', await snapshot(client, actor, access));
     },
     async close() {
-      for (const stream of streams) stream.response.end();
+      try {
+        for (const stream of streams) stream.response.end();
 
-      await listener.query('UNLISTEN fleet_changes');
+        await listener.query('UNLISTEN fleet_changes');
+      } catch (error) {
+        listener.release(error);
+
+        throw error;
+      }
+
       listener.release();
     },
   };

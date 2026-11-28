@@ -1,15 +1,18 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { fleetFixture } from './fixture.mjs';
 import { DEPLOYMENTS } from './deployments.mjs';
 
 let fixture;
+let fleetOpening;
 let admin;
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
   admin = await fixture.bootstrap('Access matrix');
 });
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 const CASES = [
   { action: 'inventory.view', permitted: ['inventory.view'], denied: ['inventory.export', 'iam.manage'] },

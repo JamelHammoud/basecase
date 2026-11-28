@@ -1,3 +1,4 @@
+import { fixtureAttempt, type FixtureAttempt } from '../tools/fleet/fixtureSetup.mjs';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { inject } from 'vitest';
 import { attachLoopback } from '../tools/fleet/loopback.mjs';
@@ -8,6 +9,7 @@ import { appAttempt } from './appAttempt';
 
 let app: App;
 let fixture: Awaited<ReturnType<typeof fleetFixture>>;
+let fleetOpening: FixtureAttempt<typeof fixture> | undefined;
 let viewer: Awaited<ReturnType<Awaited<ReturnType<typeof fleetFixture>>['bootstrap']>>;
 let admin: typeof viewer;
 let foreignSite: string;
@@ -17,14 +19,17 @@ let viewerRole: string;
 let attempt: ReturnType<typeof appAttempt> | undefined;
 
 beforeAll(async () => {
-  fixture = await fleetFixture({
-    assets: async (_request, response, url) => {
-      const result = await fetch(`${inject('webUrl')}${url.pathname}${url.search}`);
+  fleetOpening = fixtureAttempt(() =>
+    fleetFixture({
+      assets: async (_request, response, url) => {
+        const result = await fetch(`${inject('webUrl')}${url.pathname}${url.search}`);
 
-      response.writeHead(result.status, { 'Content-Type': result.headers.get('content-type') ?? 'text/plain' });
-      response.end(Buffer.from(await result.arrayBuffer()));
-    },
-  });
+        response.writeHead(result.status, { 'Content-Type': result.headers.get('content-type') ?? 'text/plain' });
+        response.end(Buffer.from(await result.arrayBuffer()));
+      },
+    }),
+  );
+  fixture = await fleetOpening.ready;
 
   admin = await fixture.bootstrap('Hospital');
 
@@ -68,8 +73,11 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  await loopback?.close();
-  await fixture?.close();
+  try {
+    await loopback?.close();
+  } finally {
+    await fleetOpening?.close();
+  }
 });
 
 it('opens Fleet from Operate, restricts a site viewer and reopens persistent inventory', async () => {

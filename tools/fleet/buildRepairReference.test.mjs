@@ -1,13 +1,16 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { fleetFixture } from './fixture.mjs';
 
 let fixture;
+let fleetOpening;
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
 });
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 it('patches only existing robot build evidence under inventory authority and preserves controller metadata', async () => {
   const admin = await fixture.bootstrap('Repair references');

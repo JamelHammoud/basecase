@@ -22,6 +22,26 @@ afterEach(() => {
   authority.current = true;
 });
 
+it.each(['LISTEN', 'UNLISTEN'])('releases a notification connection after %s failure', async (command) => {
+  const failure = new Error('Listener query failed');
+  const listener = Object.assign(new EventEmitter(), {
+    query: vi.fn(async () => ({})),
+    release: vi.fn(),
+  });
+
+  if (command === 'UNLISTEN') listener.query.mockResolvedValueOnce({});
+
+  listener.query.mockRejectedValueOnce(failure);
+
+  const opening = subscriptions({ connect: async () => listener });
+
+  if (command === 'LISTEN') await expect(opening).rejects.toBe(failure);
+
+  if (command === 'UNLISTEN') await expect((await opening).close()).rejects.toBe(failure);
+
+  expect(listener.release).toHaveBeenCalledExactlyOnceWith(failure);
+});
+
 async function fixture(access) {
   const listener = Object.assign(new EventEmitter(), {
     query: vi.fn(async () => ({})),

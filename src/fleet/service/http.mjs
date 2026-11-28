@@ -168,48 +168,59 @@ export async function startService(options) {
   insist(origin.pathname === '/' && !origin.username && !origin.password);
   insist(origin.protocol === 'https:' || LOOPBACK.has(options.host ?? origin.hostname));
 
-  const pool = options.pool;
-  const stream = await subscriptions(pool);
-  const jobs = facilityJobs();
-  const handle = (request, response) => {
-    void dispatch({
-      request,
-      response,
-      pool,
-      stream,
-      facilityJobs: jobs,
-      origin,
-      assets: options.assets ?? ((_request, res) => reply(res, {}, 404)),
-    }).catch((error) => {
-      observeFailure(options.onError, error, request);
+  const resources = new AsyncDisposableStack();
 
-      if (response.headersSent) return response.end();
+  try {
+    const pool = options.pool;
+    const stream = await subscriptions(pool);
 
-      reply(response, { error: 'Fleet request refused' }, error.status ?? 400);
-    });
-  };
-  const server = options.tls ? https.createServer(options.tls, handle) : http.createServer(handle);
+    resources.defer(() => stream.close());
 
-  server.maxConnections = 128;
-  server.requestTimeout = 10000;
-  server.headersTimeout = 10000;
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(
-      options.port ?? Number(origin.port || (origin.protocol === 'https:' ? 443 : 80)),
-      options.host ?? origin.hostname.replace(/^\[|\]$/g, ''),
-      resolve,
-    );
-  });
+    const jobs = facilityJobs();
+    const handle = (request, response) => {
+      void dispatch({
+        request,
+        response,
+        pool,
+        stream,
+        facilityJobs: jobs,
+        origin,
+        assets: options.assets ?? ((_request, res) => reply(res, {}, 404)),
+      }).catch((error) => {
+        observeFailure(options.onError, error, request);
 
-  return {
-    server,
-    async close() {
-      await stream.close();
+        if (response.headersSent) return response.end();
+
+        reply(response, { error: 'Fleet request refused' }, error.status ?? 400);
+      });
+    };
+    const server = options.tls ? https.createServer(options.tls, handle) : http.createServer(handle);
+
+    resources.defer(async () => {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
-    },
-  };
+    });
+    server.maxConnections = 128;
+    server.requestTimeout = 10000;
+    server.headersTimeout = 10000;
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(
+        options.port ?? Number(origin.port || (origin.protocol === 'https:' ? 443 : 80)),
+        options.host ?? origin.hostname.replace(/^\[|\]$/g, ''),
+        resolve,
+      );
+    });
+
+    return {
+      server,
+      close: () => resources.disposeAsync(),
+    };
+  } catch (error) {
+    await resources.disposeAsync().catch(() => undefined);
+
+    throw error;
+  }
 }
 
 function facilityReply(response, result) {

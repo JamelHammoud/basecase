@@ -111,6 +111,8 @@ What a robot sees: the camera parts on it, the stationary camera views placed in
 
 Measurements and limits: [Vision inference performance evidence](../notes/performance-vision-inference.md).
 
+- **Track eviction selects one lost entry.** `vision/tracking/tracker.ts` scans for the oldest missed track and retains its index, without filtering, sorting or searching again before removal. Equal timestamps retain insertion priority, and matched tracks cannot be evicted. All inference sources share this tracker. `trackerCapacity.test.ts` checks ties, refreshed tracks that stay matched or later go missing, multiple arrivals, retained IDs and refusal when every track is matched. [Evidence](../notes/performance-vision-inference.md#track-eviction-selects-one-lost-entry).
+
 - **Vision decoders build only retained masks and landmarks.** `vision/decode.ts` suppresses generic rows before decoding their extras, and `decodeFace.ts` decodes landmarks only for retained YuNet faces. Every tensor value is still validated. Source alignment, score order, thresholds and the 300-result cap stay unchanged. [Evidence](../notes/performance-vision-inference.md#vision-decoders-build-only-retained-masks-and-landmarks).
 
 - **COCO decoding visits only foreground pixels.** `vision/imageMasks.ts` skips background runs in its zero-initialized output and advances foreground addresses without per-pixel division or remainder. Image imports, saved-label validation, label editing and training mask scores share this decoder. Validation, size limits, column-major ordering and independent outputs stay unchanged. [Evidence](../notes/performance-vision-inference.md#coco-decoding-visits-only-foreground-pixels).

@@ -149,11 +149,17 @@ export class ObjectTracker {
   }
 
   private evict() {
-    const lost = this.entries.filter((entry) => entry.missed > 0).sort((a, b) => a.seenMs - b.seenMs)[0];
+    let lost = -1;
 
-    if (!lost) return false;
+    for (let i = 0; i < this.entries.length; i++) {
+      const entry = this.entries[i];
 
-    this.entries.splice(this.entries.indexOf(lost), 1);
+      if (entry.missed > 0 && (lost === -1 || entry.seenMs < this.entries[lost].seenMs)) lost = i;
+    }
+
+    if (lost === -1) return false;
+
+    this.entries.splice(lost, 1);
 
     return true;
   }

@@ -20,9 +20,7 @@ import { TrainingPasses } from './trainingPasses';
 import { TrainingSurfaces } from './trainingSurfaces';
 import type { CameraTrainingFrame, CameraTrainingRequest } from './trainingTypes';
 import { varyTrainingScene, varyTrainingShot } from './trainingVariation';
-
-export const TILE_SIZE: [number, number] = [320, 240];
-export const LARGE_SIZE: [number, number] = [640, 480];
+import { LARGE_SIZE } from './streamPace';
 
 export interface LiveTarget {
   canvas: OffscreenCanvas;

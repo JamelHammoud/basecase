@@ -1,3 +1,5 @@
+export const TILE_SIZE: [number, number] = [320, 240];
+export const LARGE_SIZE: [number, number] = [640, 480];
 export const MAX_STREAM_SIZE: [number, number] = [640, 480];
 export const MAX_STREAM_FPS = 15;
 

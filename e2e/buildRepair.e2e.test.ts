@@ -8,7 +8,7 @@ import { openRetainedKitScene } from './kitScene';
 import { create, purchasing, motor } from './buildAllocationScene';
 import { repairScene, selectedBuild, acceptRepairChecks, resumeCanceledRepair } from './buildRepairScene';
 import { allocationCopyBounds, narrowBuildPanel } from './buildAllocationLayout';
-import { repairControlBounds } from './buildRepairLayout';
+import { repairControlBounds, repairPreviewBounds } from './buildRepairLayout';
 
 it(
   'repairs only the selected build through removal, reload, replacement and explicit physical return',
@@ -82,7 +82,8 @@ it(
 
       const target = await app.page.locator('[data-repair-preview-target]').getAttribute('data-repair-preview-target');
 
-      await app.page.getByRole('button', { name: 'Start Repair', exact: true }).click();
+      await repairPreviewBounds(app.page, `${source.configuration ?? source.kit} → ${target}`);
+      await app.page.getByRole('button', { name: 'Start Repair', exact: true }).press('Enter');
       await repairControlBounds(app.page);
       await app.page.getByRole('button', { name: 'Complete Step', exact: true }).click();
       await app.page.getByRole('button', { name: 'Mark Incomplete', exact: true }).waitFor();

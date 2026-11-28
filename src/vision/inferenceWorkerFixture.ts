@@ -42,13 +42,9 @@ export async function openInferenceWorker(signal: AbortSignal, entry?: string) {
   const phase = (stage: string) =>
     console.info('inference fixture', { stage, elapsedMs: Math.round(performance.now() - started) });
 
-  phase('bundle');
-
-  const files = await inferenceWorkerFiles(entry ?? resolve(import.meta.dirname, 'inference.worker.ts'));
-
-  phase('bundle ready');
   signal.throwIfAborted();
 
+  let files: Awaited<ReturnType<typeof inferenceWorkerFiles>> = new Map();
   const server = createServer((request, response) => {
     const file = files.get(request.url ?? '/');
 
@@ -59,6 +55,7 @@ export async function openInferenceWorker(signal: AbortSignal, entry?: string) {
   });
   let browser: Awaited<ReturnType<typeof chromium.launchPersistentContext>> | undefined;
   let closing: Promise<void> | undefined;
+  const acquiring: Promise<unknown>[] = [];
   const close = () => {
     signal.removeEventListener('abort', abort);
     closing ??= Promise.allSettled([
@@ -96,32 +93,48 @@ export async function openInferenceWorker(signal: AbortSignal, entry?: string) {
         ? ['--use-angle=metal', '--enable-gpu']
         : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
+    phase('bundle');
+
+    const preparing = inferenceWorkerFiles(entry ?? resolve(import.meta.dirname, 'inference.worker.ts')).then(
+      (bundle) => {
+        files = bundle;
+        phase('bundle ready');
+      },
+    );
+
     phase('browser');
 
-    const launched = await chromium.launchPersistentContext('', {
-      channel: 'chrome',
-      headless: true,
-      timeout: Math.max(1, 10000 - (performance.now() - started)),
-      ignoreDefaultArgs: ['about:blank'],
-      args: [
-        ...graphics,
-        ...(entry ? [] : ['--ignore-gpu-blocklist', '--enable-unsafe-webgpu']),
-        `--app=http://127.0.0.1:${address.port}/`,
-      ],
-    });
+    const launching = chromium
+      .launchPersistentContext('', {
+        channel: 'chrome',
+        headless: true,
+        timeout: Math.max(1, 10000 - (performance.now() - started)),
+        ignoreDefaultArgs: ['about:blank'],
+        args: [
+          ...graphics,
+          ...(entry ? [] : ['--ignore-gpu-blocklist', '--enable-unsafe-webgpu']),
+          `--app=http://127.0.0.1:${address.port}/`,
+        ],
+      })
+      .then(async (launched) => {
+        if (signal.aborted || closing) {
+          await launched.close();
+          signal.throwIfAborted();
 
-    if (signal.aborted) {
-      await launched.close();
-      signal.throwIfAborted();
-    }
+          throw new Error('Inference test setup was closed.');
+        }
 
-    browser = launched;
+        browser = launched;
+        phase('browser ready');
+      });
 
-    const page = browser.pages()[0];
+    acquiring.push(preparing, launching);
+    await Promise.all(acquiring);
+    signal.throwIfAborted();
+
+    const page = browser?.pages()[0];
 
     if (!page) throw new Error('Expected the inference test page.');
-
-    phase('browser ready');
 
     if (entry) {
       phase('main module');
@@ -133,6 +146,7 @@ export async function openInferenceWorker(signal: AbortSignal, entry?: string) {
     return { page, close };
   } catch (error) {
     await close().catch(() => undefined);
+    await Promise.allSettled(acquiring);
 
     throw error;
   }

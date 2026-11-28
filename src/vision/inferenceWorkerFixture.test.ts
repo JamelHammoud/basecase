@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { openInferenceWorker } from './inferenceWorkerFixture';
 
 const fixture = vi.hoisted(() => ({
@@ -11,13 +11,37 @@ vi.mock('vite', () => ({ build: fixture.build }));
 
 afterEach(() => vi.resetAllMocks());
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+
+  return { promise, resolve };
+}
+
+function retireOpening(setup: AbortController, finish: () => void, opening: ReturnType<typeof openInferenceWorker>) {
+  onTestFinished(async () => {
+    setup.abort();
+    finish();
+    await opening.then(
+      (app) => app.close(),
+      () => undefined,
+    );
+  });
+}
+
 function bundle() {
-  fixture.build.mockResolvedValue({
+  const output = {
     output: [
       { type: 'chunk', fileName: 'worker.js', code: 'worker' },
       { type: 'asset', fileName: 'runtime.wasm', source: new Uint8Array([1, 2]) },
     ],
-  });
+  };
+
+  fixture.build.mockResolvedValue(output);
+
+  return output;
 }
 
 function url() {
@@ -60,6 +84,79 @@ it('closes a browser that arrives after setup cancellation', async () => {
   });
   await expect(openInferenceWorker(setup.signal)).rejects.toThrow();
   expect(close).toHaveBeenCalledTimes(1);
+  await expect(fetch(url())).rejects.toThrow();
+});
+
+it('launches Chrome while compiling and waits for both before publishing the fixture', async () => {
+  const output = bundle();
+  const compiling = deferred<typeof output>();
+  const setup = new AbortController();
+  const close = vi.fn().mockResolvedValue(undefined);
+  const completed = vi.fn();
+
+  fixture.build.mockReturnValue(compiling.promise);
+  fixture.launch.mockResolvedValue({ pages: () => [{}], close });
+
+  const opening = openInferenceWorker(setup.signal).then((app) => {
+    completed();
+
+    return app;
+  });
+
+  retireOpening(setup, () => compiling.resolve(output), opening);
+  await vi.waitFor(() => expect(fixture.launch).toHaveBeenCalledOnce());
+  expect((await fetch(url())).ok).toBe(true);
+  expect(completed).not.toHaveBeenCalled();
+  compiling.resolve(output);
+
+  const app = await opening;
+
+  expect(await (await fetch(new URL('worker.js', url()))).text()).toBe('worker');
+  await app.close();
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('awaits and closes a late browser when compilation fails', async () => {
+  const launching = deferred<unknown>();
+  const setup = new AbortController();
+  const close = vi.fn().mockResolvedValue(undefined);
+  const browser = { pages: () => [{}], close };
+
+  fixture.build.mockRejectedValue(new Error('Compilation failed'));
+  fixture.launch.mockReturnValue(launching.promise);
+
+  const opening = openInferenceWorker(setup.signal);
+  const failed = expect(opening).rejects.toThrow('Compilation failed');
+
+  retireOpening(setup, () => launching.resolve(browser), opening);
+  await vi.waitFor(async () => {
+    expect(fixture.launch).toHaveBeenCalledOnce();
+    await expect(fetch(url())).rejects.toThrow();
+  });
+  launching.resolve(browser);
+  await failed;
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('refuses publication when setup is cancelled after Chrome arrives but before compilation finishes', async () => {
+  const output = bundle();
+  const compiling = deferred<typeof output>();
+  const setup = new AbortController();
+  const close = vi.fn().mockResolvedValue(undefined);
+
+  fixture.build.mockReturnValue(compiling.promise);
+  fixture.launch.mockResolvedValue({ pages: () => [{}], close });
+
+  const opening = openInferenceWorker(setup.signal);
+  const failed = expect(opening).rejects.toThrow();
+
+  retireOpening(setup, () => compiling.resolve(output), opening);
+  await vi.waitFor(() => expect(fixture.launch).toHaveBeenCalledOnce());
+  expect((await fetch(url())).ok).toBe(true);
+  setup.abort();
+  compiling.resolve(output);
+  await failed;
+  expect(close).toHaveBeenCalledOnce();
   await expect(fetch(url())).rejects.toThrow();
 });
 

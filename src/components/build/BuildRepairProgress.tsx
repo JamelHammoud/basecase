@@ -38,7 +38,7 @@ export function BuildRepairProgress({ core, onChanged, onError }: {
       ...repairs.map((item) => ({ value: item.id, label: `${item.target.slice(0, 12)}, ${item.state}` })),
     ]} onChange={(event) => void core.buildAlong.openFrozen(record.id, event.target.value)} /> : null}
     {repair && frozen.repair?.id === repair.id ? <div className="space-y-2">
-      <div className="break-all text-[12px]">{repair.source} → {repair.target}</div>
+      <div className="break-all pr-[4px] text-[12px]">{repair.source} → {repair.target}</div>
       {repair.state !== 'active' && <Button fullWidth disabled={busy} onClick={() => void localBuilds.resumeRepair(record.id, repair.id).then(refresh).catch(onError)}>Resume Repair</Button>}
       {repair.state === 'active' && <>
         <Button fullWidth disabled={busy || Object.keys(repair.completed).length !== repair.count} onClick={() => void finish()}>Finish Repair</Button>

@@ -15,6 +15,7 @@ covers:
   - src/three/viewport/importedWorld.ts
   - src/cameras/capturedWorld.ts
   - src/cameras/liveStage.ts
+  - src/cameras/streamPace.ts
 keywords:
   - Marble
   - World Labs

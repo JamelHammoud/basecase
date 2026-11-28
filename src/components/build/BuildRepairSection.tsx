@@ -24,7 +24,7 @@ export function BuildRepairSection({ core, records, onChanged }: { core: Workspa
           ...targets.map((item) => ({ value: item.configuration ?? item.kit, label: `${item.name}, ${(item.configuration ?? item.kit).slice(0, 12)}` })),
         ]} onChange={(event) => dialog.choose(event.target.value)} />
         {preview && <>
-          <div className="break-all text-[12px]" data-repair-preview-target={preview.target.hash}>{record.configuration ?? record.kit} → {preview.target.hash}</div>
+          <div className="break-all pr-[4px] text-[12px]" data-repair-preview-target={preview.target.hash}>{record.configuration ?? record.kit} → {preview.target.hash}</div>
           <BuildRepairChanges comparison={preview.plan.comparison} source={preview.sourceKit} target={preview.targetKit} />
           {preview.plan.refusal && <div role="alert">{repairRefusalText(preview.plan.refusal)}</div>}
           {preview.plan.refusal === 'checks' && dialog.choice === 'current' && <Button onClick={() => { dialog.close(); core.buildAlong.close(); void core.readiness.checkNow(); }}>Open Checks</Button>}

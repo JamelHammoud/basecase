@@ -5,7 +5,7 @@ import { packParts } from '../three/packedMesh';
 import type { ScenePart } from '../types/robotics';
 import { errorMessage } from '../utils/errorMessage';
 import type { FeedEvent, FeedRequest } from './feedProtocol';
-import { LARGE_SIZE, TILE_SIZE } from './liveStage';
+import { LARGE_SIZE, TILE_SIZE } from './streamPace';
 import type { CameraView } from './views';
 import * as defaultVision from './visionSession';
 import type { CameraVision } from './scopedVision';

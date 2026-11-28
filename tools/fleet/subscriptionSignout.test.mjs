@@ -1,14 +1,17 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { startService } from '../../src/fleet/service/http.mjs';
 import { fleetFixture } from './fixture.mjs';
 import { freePort } from './postgres.mjs';
 
 let fixture;
+let fleetOpening;
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
 });
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 async function handshakeFixture() {
   const opening = Promise.withResolvers();

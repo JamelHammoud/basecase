@@ -1,3 +1,4 @@
+import { fixtureAttempt, type FixtureAttempt } from '../tools/fleet/fixtureSetup.mjs';
 import fs from 'node:fs/promises';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { fleetFixture } from '../tools/fleet/fixture.mjs';
@@ -5,19 +6,23 @@ import { buildEvidenceFragment } from '../src/fleet/buildReference';
 import { launchChrome } from './harness';
 
 let fixture: Awaited<ReturnType<typeof fleetFixture>>;
+let fleetOpening: FixtureAttempt<typeof fixture> | undefined;
 
 beforeAll(async () => {
-  fixture = await fleetFixture({
-    assets: async (_request, response, url) => {
-      const result = await fetch(`${inject('webUrl')}${url.pathname}${url.search}`);
+  fleetOpening = fixtureAttempt(() =>
+    fleetFixture({
+      assets: async (_request, response, url) => {
+        const result = await fetch(`${inject('webUrl')}${url.pathname}${url.search}`);
 
-      response.writeHead(result.status, { 'Content-Type': result.headers.get('content-type') ?? 'text/plain' });
-      response.end(Buffer.from(await result.arrayBuffer()));
-    },
-  });
+        response.writeHead(result.status, { 'Content-Type': result.headers.get('content-type') ?? 'text/plain' });
+        response.end(Buffer.from(await result.arrayBuffer()));
+      },
+    }),
+  );
+  fixture = await fleetOpening.ready;
 });
 
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 it(
   'links one existing Fleet robot through inventory, refuses a viewer and sends no robot commands',

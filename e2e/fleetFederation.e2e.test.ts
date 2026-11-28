@@ -1,3 +1,4 @@
+import { fixtureAttempt, type FixtureAttempt } from '../tools/fleet/fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import type { FleetResource } from '../tools/fleet/fixture.mjs';
 import { fleetFixture } from '../tools/fleet/fixture.mjs';
@@ -5,23 +6,27 @@ import { localIdp } from '../tools/fleet/localIdp.mjs';
 import { launchChrome } from './harness';
 
 let fixture: Awaited<ReturnType<typeof fleetFixture>>;
+let fleetOpening: FixtureAttempt<typeof fixture> | undefined;
 let first: Awaited<ReturnType<typeof localIdp>>;
 let second: Awaited<ReturnType<typeof localIdp>>;
 
 beforeAll(async () => {
-  fixture = await fleetFixture({
-    assets: async (_request, response, url) => {
-      const result = await fetch(`${inject('webUrl')}${url.pathname}${url.search}`);
+  fleetOpening = fixtureAttempt(() =>
+    fleetFixture({
+      assets: async (_request, response, url) => {
+        const result = await fetch(`${inject('webUrl')}${url.pathname}${url.search}`);
 
-      response.writeHead(result.status, { 'Content-Type': result.headers.get('content-type') ?? 'text/plain' });
-      response.end(Buffer.from(await result.arrayBuffer()));
-    },
-  });
+        response.writeHead(result.status, { 'Content-Type': result.headers.get('content-type') ?? 'text/plain' });
+        response.end(Buffer.from(await result.arrayBuffer()));
+      },
+    }),
+  );
+  fixture = await fleetOpening.ready;
   [first, second] = await Promise.all([localIdp(), localIdp()]);
 });
 
 afterAll(async () => {
-  await Promise.all([fixture?.close(), first?.close(), second?.close()]);
+  await Promise.all([fleetOpening?.close(), first?.close(), second?.close()]);
 });
 
 it('configures two Fleet providers, signs in with distinct site scopes and removes live access through SCIM', async () => {

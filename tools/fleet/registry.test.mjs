@@ -1,13 +1,16 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { fleetFixture } from './fixture.mjs';
 import { DEPLOYMENTS } from './deployments.mjs';
 
 let fixture;
+let fleetOpening;
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
 });
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 it('registers all ten deployment classes without CAD scenes or vendor-name identities', async () => {
   const admin = await fixture.bootstrap('Deployments');

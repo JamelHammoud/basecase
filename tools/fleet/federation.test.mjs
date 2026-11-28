@@ -1,3 +1,4 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { startService } from '../../src/fleet/service/http.mjs';
 import { freePort } from './postgres.mjs';
@@ -6,6 +7,7 @@ import { recover, setupRecovery } from '../../src/fleet/service/recovery.mjs';
 import { authRequest, responseXml, signingKey } from './samlFixture.mjs';
 
 let fixture;
+let fleetOpening;
 let admin;
 let site;
 let role;
@@ -14,7 +16,8 @@ const firstKey = signingKey();
 const secondKey = signingKey();
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
   admin = await fixture.bootstrap('Federation');
   recovery = await setupRecovery(fixture.pool, {
     org: admin.org,
@@ -29,7 +32,7 @@ beforeAll(async () => {
     rules: [{ effect: 'allow', scope: site.id, actions: ['inventory.view'] }],
   });
 });
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 async function connection(name, key = firstKey) {
   return admin.create('connections', {

@@ -1,3 +1,4 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { fleetClient, fleetFixture } from './fixture.mjs';
@@ -6,6 +7,7 @@ import { readRecoveryAudit, recover, setupRecovery } from '../../src/fleet/servi
 import { transaction } from '../../src/fleet/service/database.mjs';
 
 let fixture;
+let fleetOpening;
 const password = 'recovery-password-first';
 const rotated = 'recovery-password-rotated';
 const email = 'recovery@example.test';
@@ -14,9 +16,10 @@ const setup = (org) => setupRecovery(fixture.pool, { org, email, password, actor
 const recoverOrg = (org) => recover(fixture.pool, { org, password: rotated, actor: operator });
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
 });
-afterAll(async () => fixture?.close());
+afterAll(async () => fleetOpening?.close());
 
 async function signIn(org, secret = rotated) {
   const response = await fetch(`${fixture.origin}/v1/sessions`, {

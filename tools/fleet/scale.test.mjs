@@ -1,3 +1,4 @@
+import { fixtureAttempt } from './fixtureSetup.mjs';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -5,6 +6,7 @@ import { fleetFixture } from './fixture.mjs';
 import { DEPLOYMENTS } from './deployments.mjs';
 
 let fixture;
+let fleetOpening;
 let client;
 let robots;
 let subscription;
@@ -63,7 +65,8 @@ async function seedRegistry(admin) {
 }
 
 beforeAll(async () => {
-  fixture = await fleetFixture();
+  fleetOpening = fixtureAttempt(() => fleetFixture());
+  fixture = await fleetOpening.ready;
 
   const admin = await fixture.bootstrap('Scale');
 
@@ -77,28 +80,33 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  stop = true;
-  await subscription?.close();
-  await reading;
-  metrics.memoryAfter = process.memoryUsage();
-  metrics.ingestPerSecond = 10000 / (metrics.ingestMs / 1000);
+  try {
+    stop = true;
+    await subscription?.close();
+    await reading;
 
-  const sorted = metrics.queryMs.toSorted((a, b) => a - b);
+    if (!fixture) return;
 
-  metrics.queryP50Ms = sorted[Math.floor(sorted.length * 0.5)];
-  metrics.queryP95Ms = sorted[Math.floor(sorted.length * 0.95)];
+    metrics.memoryAfter = process.memoryUsage();
+    metrics.ingestPerSecond = 10000 / (metrics.ingestMs / 1000);
 
-  const result = await fixture.pool.query(
-    "SELECT pg_total_relation_size('fleet_resources')::text AS resources,pg_total_relation_size('fleet_status')::text AS status,pg_total_relation_size('fleet_ingest_events')::text AS events",
-  );
+    const sorted = metrics.queryMs.toSorted((a, b) => a - b);
 
-  metrics.databaseBytes = result.rows[0];
-  console.log(`Fleet scale: ${JSON.stringify(metrics)}`);
+    metrics.queryP50Ms = sorted[Math.floor(sorted.length * 0.5)];
+    metrics.queryP95Ms = sorted[Math.floor(sorted.length * 0.95)];
 
-  if (process.env.FLEET_MEASUREMENTS_FILE)
-    await writeFile(process.env.FLEET_MEASUREMENTS_FILE, JSON.stringify(metrics, null, 2));
+    const result = await fixture.pool.query(
+      "SELECT pg_total_relation_size('fleet_resources')::text AS resources,pg_total_relation_size('fleet_status')::text AS status,pg_total_relation_size('fleet_ingest_events')::text AS events",
+    );
 
-  await fixture?.close();
+    metrics.databaseBytes = result.rows[0];
+    console.log(`Fleet scale: ${JSON.stringify(metrics)}`);
+
+    if (process.env.FLEET_MEASUREMENTS_FILE)
+      await writeFile(process.env.FLEET_MEASUREMENTS_FILE, JSON.stringify(metrics, null, 2));
+  } finally {
+    await fleetOpening?.close();
+  }
 });
 
 it.each(Array.from({ length: 10 }, (_, index) => index))(

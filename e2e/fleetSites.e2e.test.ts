@@ -1,3 +1,4 @@
+import { fixtureAttempt, type FixtureAttempt } from '../tools/fleet/fixtureSetup.mjs';
 import { convertLocalFacility } from '../electron/simready/localFacility.mjs';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
@@ -9,20 +10,24 @@ import { launchChrome } from './harness';
 let browser: Browser;
 let page: Page;
 let fixture: Awaited<ReturnType<typeof fleetFixture>>;
+let fleetOpening: FixtureAttempt<typeof fixture> | undefined;
 let admin: FleetClient;
 let site: string;
 let robots: string[];
 
 beforeAll(async () => {
   await convertLocalFacility([{ name: 'fixture.usda', base64: Buffer.from(usdFacility()).toString('base64') }]);
-  fixture = await fleetFixture({
-    assets: async (_request, response, url) => {
-      const result = await fetch(`${inject('webUrl')}${url.pathname}${url.search}`);
+  fleetOpening = fixtureAttempt(() =>
+    fleetFixture({
+      assets: async (_request, response, url) => {
+        const result = await fetch(`${inject('webUrl')}${url.pathname}${url.search}`);
 
-      response.writeHead(result.status, { 'Content-Type': result.headers.get('content-type') ?? 'text/plain' });
-      response.end(Buffer.from(await result.arrayBuffer()));
-    },
-  });
+        response.writeHead(result.status, { 'Content-Type': result.headers.get('content-type') ?? 'text/plain' });
+        response.end(Buffer.from(await result.arrayBuffer()));
+      },
+    }),
+  );
+  fixture = await fleetOpening.ready;
   admin = await fixture.bootstrap('Facilities');
   site = (await admin.create('site', { name: 'Factory' })).id;
   robots = await Promise.all(
@@ -42,7 +47,7 @@ afterAll(async () => {
   try {
     await browser?.close();
   } finally {
-    await fixture?.close();
+    await fleetOpening?.close();
   }
 });
 

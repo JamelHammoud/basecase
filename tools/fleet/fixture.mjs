@@ -2,6 +2,7 @@ import { database } from '../../src/fleet/service/database.mjs';
 import { bootstrap } from '../../src/fleet/service/identity.mjs';
 import { startService } from '../../src/fleet/service/http.mjs';
 import { freePort, postgresFixture } from './postgres.mjs';
+import { fixtureSetup, fixtureStep } from './fixtureSetup.mjs';
 
 const PASSWORD = 'fleet-fixture-password';
 
@@ -94,67 +95,98 @@ export function fleetClient(fixture, identity) {
 }
 
 export async function fleetFixture(options = {}) {
-  const postgres = await postgresFixture();
-  const port = await freePort();
-  let pool = await database(postgres.url);
-  let service;
-  const failures = [];
-  const onError = (error, request) => {
-    failures.push({
-      method: request.method,
-      path: request.url?.split('?')[0],
-      code: typeof error.code === 'string' ? error.code.slice(0, 64) : '',
-      message: typeof error.message === 'string' ? error.message.slice(0, 500) : '',
+  return fixtureSetup(async (defer) => {
+    const postgres = await postgresFixture();
+
+    defer(() => fixtureStep('postgres.close', () => postgres.close()));
+
+    const port = await fixtureStep('http.port', freePort);
+    let pool = await fixtureStep('database.migrate', () => database(postgres.url));
+
+    defer(() => fixtureStep('database.close', () => pool?.end()));
+
+    let service;
+
+    defer(() => fixtureStep('http.close', () => service?.close()));
+
+    const failures = [];
+    let restarting;
+    let retired = false;
+    const restartResources = async () => {
+      const previousService = service;
+
+      service = undefined;
+      await previousService.close();
+
+      const previousPool = pool;
+
+      pool = undefined;
+      await previousPool.end();
+      pool = await fixtureStep('database.migrate', () => database(postgres.url));
+      service = await fixtureStep('http.start', () =>
+        startService({ pool, origin: fixture.origin, assets: options.assets, onError }),
+      );
+    };
+    const onError = (error, request) => {
+      failures.push({
+        method: request.method,
+        path: request.url?.split('?')[0],
+        code: typeof error.code === 'string' ? error.code.slice(0, 64) : '',
+        message: typeof error.message === 'string' ? error.message.slice(0, 500) : '',
+      });
+
+      if (failures.length > 16) failures.shift();
+    };
+    const fixture = {
+      origin: `http://127.0.0.1:${port}`,
+      failures,
+      databaseUrl: postgres.url,
+      get pool() {
+        return pool;
+      },
+      async bootstrap(name) {
+        const email = `${name.toLowerCase()}@example.test`;
+        const identity = await bootstrap(pool, { name, email, password: PASSWORD });
+        const response = await fetch(`${fixture.origin}/v1/sessions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ org: identity.org, email, password: PASSWORD }),
+        });
+        const session = await response.json();
+
+        return fleetClient(fixture, {
+          org: identity.org,
+          id: identity.account,
+          token: session.token,
+          credential: session.id,
+          email,
+        });
+      },
+      enroll: (token, password) =>
+        fetch(`${fixture.origin}/v1/enroll`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, password }),
+        }),
+      anonymous: (suffix) => fetch(`${fixture.origin}/v1${suffix}`),
+      async restart() {
+        if (retired) throw new Error('Fleet fixture setup was closed.');
+
+        restarting ??= restartResources().finally(() => {
+          restarting = undefined;
+        });
+        await restarting;
+      },
+    };
+
+    service = await fixtureStep('http.start', () =>
+      startService({ pool, origin: fixture.origin, assets: options.assets, onError }),
+    );
+    defer(async () => {
+      retired = true;
+      await restarting?.catch(() => undefined);
     });
 
-    if (failures.length > 16) failures.shift();
-  };
-  const fixture = {
-    origin: `http://127.0.0.1:${port}`,
-    failures,
-    databaseUrl: postgres.url,
-    get pool() {
-      return pool;
-    },
-    async bootstrap(name) {
-      const email = `${name.toLowerCase()}@example.test`;
-      const identity = await bootstrap(pool, { name, email, password: PASSWORD });
-      const response = await fetch(`${fixture.origin}/v1/sessions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ org: identity.org, email, password: PASSWORD }),
-      });
-      const session = await response.json();
-
-      return fleetClient(fixture, {
-        org: identity.org,
-        id: identity.account,
-        token: session.token,
-        credential: session.id,
-        email,
-      });
-    },
-    enroll: (token, password) =>
-      fetch(`${fixture.origin}/v1/enroll`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password }),
-      }),
-    anonymous: (suffix) => fetch(`${fixture.origin}/v1${suffix}`),
-    async restart() {
-      await service.close();
-      await pool.end();
-      pool = await database(postgres.url);
-      service = await startService({ pool, origin: fixture.origin, assets: options.assets, onError });
-    },
-    async close() {
-      await service.close();
-      await pool.end();
-      await postgres.close();
-    },
-  };
-
-  service = await startService({ pool, origin: fixture.origin, assets: options.assets, onError });
-
-  return fixture;
+    return fixture;
+  });
 }

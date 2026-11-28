@@ -1,3 +1,4 @@
+import { fixtureAttempt, fixtureSetup } from './fixtureSetup.mjs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -9,6 +10,7 @@ import { database } from '../../src/fleet/service/database.mjs';
 import { startService } from '../../src/fleet/service/http.mjs';
 
 let postgres;
+let migrationOpening;
 let root;
 let pool;
 let service;
@@ -19,43 +21,51 @@ const robot = randomUUID();
 const site = randomUUID();
 
 beforeAll(async () => {
-  postgres = await postgresFixture();
-  root = new Client({ connectionString: postgres.url });
-  await root.connect();
-  await root.query("SELECT set_config('basecase.recovery_schema',$1,false)", [schema]);
-  await root.query(
-    "DO $$ BEGIN EXECUTE format('CREATE SCHEMA %I', current_setting('basecase.recovery_schema')); END $$",
+  migrationOpening = fixtureAttempt(() =>
+    fixtureSetup(async (defer) => {
+      postgres = await postgresFixture();
+      defer(() => postgres.close());
+      root = new Client({ connectionString: postgres.url });
+      defer(() => root.end());
+      await root.connect();
+      await root.query("SELECT set_config('basecase.recovery_schema',$1,false)", [schema]);
+      defer(() =>
+        root.query(
+          "DO $$ BEGIN EXECUTE format('DROP SCHEMA IF EXISTS %I CASCADE', current_setting('basecase.recovery_schema')); END $$",
+        ),
+      );
+      await root.query(
+        "DO $$ BEGIN EXECUTE format('CREATE SCHEMA %I', current_setting('basecase.recovery_schema')); END $$",
+      );
+
+      const scoped = new URL(postgres.url);
+
+      scoped.searchParams.set('options', `-csearch_path=${schema}`);
+      url = scoped.href;
+      pool = new Pool({ connectionString: url });
+      defer(() => pool?.end());
+      defer(() => service?.close());
+
+      const sql = await readFile(new URL('../../src/fleet/service/migrations.sql', import.meta.url), 'utf8');
+
+      await pool.query(sql.split('CREATE TABLE IF NOT EXISTS fleet_recovery (')[0]);
+      identity = await bootstrap(pool, {
+        name: 'Legacy hospital',
+        email: 'legacy@example.test',
+        password: 'legacy-password-long',
+      });
+      await pool.query(
+        "INSERT INTO fleet_resources(org,id,kind,parent,ancestors,data) VALUES ($1,$2,'site',NULL,ARRAY[$1::uuid],$4),($1,$3,'robot',$2,ARRAY[$1::uuid,$2::uuid],$5)",
+        [identity.org, site, robot, { name: 'Ward' }, { name: 'Original delivery' }],
+      );
+
+      return {};
+    }),
   );
-
-  const scoped = new URL(postgres.url);
-
-  scoped.searchParams.set('options', `-csearch_path=${schema}`);
-  url = scoped.href;
-  pool = new Pool({ connectionString: url });
-
-  const sql = await readFile(new URL('../../src/fleet/service/migrations.sql', import.meta.url), 'utf8');
-
-  await pool.query(sql.split('CREATE TABLE IF NOT EXISTS fleet_recovery (')[0]);
-  identity = await bootstrap(pool, {
-    name: 'Legacy hospital',
-    email: 'legacy@example.test',
-    password: 'legacy-password-long',
-  });
-  await pool.query(
-    "INSERT INTO fleet_resources(org,id,kind,parent,ancestors,data) VALUES ($1,$2,'site',NULL,ARRAY[$1::uuid],$4),($1,$3,'robot',$2,ARRAY[$1::uuid,$2::uuid],$5)",
-    [identity.org, site, robot, { name: 'Ward' }, { name: 'Original delivery' }],
-  );
+  await migrationOpening.ready;
 });
 
-afterAll(async () => {
-  await service?.close();
-  await pool?.end();
-  await root?.query(
-    "DO $$ BEGIN EXECUTE format('DROP SCHEMA IF EXISTS %I CASCADE', current_setting('basecase.recovery_schema')); END $$",
-  );
-  await root?.end();
-  await postgres?.close();
-});
+afterAll(async () => migrationOpening?.close());
 
 it('migrates a legacy organization through the local command and authorizes its unchanged inventory over HTTP', async () => {
   const setup = await recoveryCommand(url, 'recovery-setup', identity.org, {

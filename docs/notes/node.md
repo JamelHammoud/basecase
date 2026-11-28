@@ -3,6 +3,17 @@
 Knowledge preserved from code comments. Complements AGENTS.md; nothing here repeats it.
 
 
+## Remaining failures on Check 46176811374
+
+The retained repair continued at current main `17942cf83e5bda69850ee53e432153031c68de43`, [Check 46176811374](https://github.com/JamelHammoud/basecase/actions/runs/46176811374), for two newly assigned failed jobs. Complete logs confirm four failed declarations. The only source merge since the retained checkout is the Earth ground probe, which does not intersect these paths. No causal revert or changed environment component is established. The earlier nine-job disposition and its three diagnostic artifacts remain in the retained handoff rather than being remeasured.
+
+| Assigned job | Boundary and disposition |
+| --- | --- |
+| Linux e2e 20 | Rover allocations create both builds, reserve the motor and assign independent printed copies before reload. Reopening Rover 1 misses Mark Incomplete at line 100. The exact-revision Linux trace reproduces failure, but the closing snapshot contains the completed step and retained owners after a delayed locator reply. [Reader evidence](performance-assembly.md#frozen-reader-startup-on-check-46176811374) records the reduced cold dependency graph, unchanged integrity checks and pending hosted candidate verdict. |
+| Windows unit 2/2 | Tall-cylinder force acceptance, three-way closure control and stationary-rover motion exceed their original 5000 ms callbacks. Every exact-revision Windows focused observation passes with retries disabled, establishing intermittency for each declaration without identifying a common source cause. [Force evidence](testing-cases.md#grip-force-windows-callbacks-on-check-46176811374) and [motion evidence](testing-robot-runtime.md#stationary-rover-on-check-46176811374) retain exact timings and remaining gaps. |
+
+The source repair narrows the retained-build reader entry across persistence, revision preview and direct repair planning. It does not claim full-suite recovery or a source correction for the Windows callbacks. All four declarations and their assertions, deadlines and platform coverage remain active. The shared testing guide, quarantine list, proof gates and manifest stay untouched.
+
 ## Full failure inventory for Check 46172693737
 
 [Check 46172693737](https://github.com/JamelHammoud/basecase/actions/runs/46172693737) executes `cf078da8a54ca291b60a5ecff94d0680c9b71e54`. This inventory covers all ten jobs assigned to this repair, including the unhandled guide-fixture rejection absent from the supplied Windows shard 4 tail. Complete job logs are retained in the repair handoff. The last full green is [Check 45076902944](https://github.com/JamelHammoud/basecase/actions/runs/45076902944) at `04c830ec7de8eabf859ad011c6e143466529daab`. No single introducing merge or changed environment component is established, so no speculative revert or dependency pin follows.

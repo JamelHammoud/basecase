@@ -1,16 +1,19 @@
-import { afterAll, beforeAll, expect, it } from 'vitest';
-import { openApp, shown, type App } from './harness';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { shown, type App } from './harness';
+import { appAttempt } from './appAttempt';
 import { supportCommand } from './sketchSupport.helpers';
 import { toleranceFixture } from '../src/utils/designParameters/tolerances.fixtures';
 import { DEFAULT_PROJECT } from '../src/types/robotics';
 
 let app: App;
+let attempt: ReturnType<typeof appAttempt> | undefined;
 
-beforeAll(async () => {
-  app = await openApp();
+beforeEach(async () => {
+  attempt = appAttempt(async () => undefined);
+  app = await attempt.ready;
 });
-afterAll(async () => {
-  await app?.close();
+afterEach(async () => {
+  await attempt?.close();
 });
 
 it('authors spacer deviations and a failing stack, edits a dimension and undoes the result', async () => {

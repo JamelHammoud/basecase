@@ -4,8 +4,7 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 import { listPurchases, savePurchase } from '../electron/backend/purchases.mjs';
 import { openApp } from './harness';
-import { openKitScene } from './kitScene';
-import { retainSelfContactSceneFiles } from './selfContactScene';
+import { openRetainedKitScene } from './kitScene';
 import { create, purchasing, motor } from './buildAllocationScene';
 import { repairScene, selectedBuild, acceptRepairChecks, resumeCanceledRepair } from './buildRepairScene';
 import { allocationCopyBounds, narrowBuildPanel } from './buildAllocationLayout';
@@ -21,8 +20,7 @@ it(
     try {
       savePurchase(directory, { key: motor, record: { onHand: 2 } });
       await purchasing(app.page, directory);
-      await retainSelfContactSceneFiles(app.page);
-      await openKitScene(app.page, repairScene());
+      await openRetainedKitScene(app.page, repairScene());
       await narrowBuildPanel(app.page);
       await create(app.page, 'Arm', 2);
       await app.page.getByRole('button', { name: 'Arm 1', exact: true }).click();

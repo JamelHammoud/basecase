@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 async function inferenceWorkerFiles(entry: string) {
   const built = await build({
     configFile: false,
-    plugins: [babel({ presets: [reactCompilerPreset()] })],
+    plugins: [babel({ sourceMap: false, presets: [reactCompilerPreset()] })],
     logLevel: 'silent',
     define: { 'process.env.NODE_ENV': '"production"' },
     build: {
@@ -39,8 +39,14 @@ async function inferenceWorkerFiles(entry: string) {
 
 export async function openInferenceWorker(signal: AbortSignal, entry?: string) {
   const started = performance.now();
+  const phase = (stage: string) =>
+    console.info('inference fixture', { stage, elapsedMs: Math.round(performance.now() - started) });
+
+  phase('bundle');
+
   const files = await inferenceWorkerFiles(entry ?? resolve(import.meta.dirname, 'inference.worker.ts'));
 
+  phase('bundle ready');
   signal.throwIfAborted();
 
   const server = createServer((request, response) => {
@@ -89,6 +95,9 @@ export async function openInferenceWorker(signal: AbortSignal, entry?: string) {
       process.platform === 'darwin' && !entry
         ? ['--use-angle=metal', '--enable-gpu']
         : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+
+    phase('browser');
+
     const launched = await chromium.launchPersistentContext('', {
       channel: 'chrome',
       headless: true,
@@ -111,6 +120,15 @@ export async function openInferenceWorker(signal: AbortSignal, entry?: string) {
     const page = browser.pages()[0];
 
     if (!page) throw new Error('Expected the inference test page.');
+
+    phase('browser ready');
+
+    if (entry) {
+      phase('main module');
+      await page.addScriptTag({ url: '/worker.js', type: 'module' });
+      signal.throwIfAborted();
+      phase('main module ready');
+    }
 
     return { page, close };
   } catch (error) {

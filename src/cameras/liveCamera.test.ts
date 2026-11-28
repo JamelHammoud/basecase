@@ -16,7 +16,6 @@ type BrowserFixture = { mountCamera: typeof mountCamera; camera: Mounted };
 beforeAll(async () => {
   opening = openInferenceWorker(setup.signal, fileURLToPath(new URL('./liveCameraFixture.ts', import.meta.url)));
   app = await opening;
-  await app.page.addScriptTag({ url: '/worker.js', type: 'module' });
 });
 
 afterEach(async () => {

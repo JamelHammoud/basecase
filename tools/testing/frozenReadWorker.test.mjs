@@ -16,12 +16,18 @@ async function bundledReader(entry) {
   const chunk = bundled.output.find((entry) => entry.type === 'chunk');
 
   expect(chunk).toBeDefined();
-  expect(Object.keys(chunk.modules).some((file) => file.endsWith('/frozenRead.ts'))).toBe(true);
-  expect(Object.keys(chunk.modules).some((file) => /\/(buildKit|electrical|drawings|frozenKit)\.ts$/.test(file))).toBe(
-    false,
-  );
+
+  const modules = Object.keys(chunk.modules).map((file) => file.replaceAll('\\', '/'));
+
+  assertReaderModules(modules);
+  assertReaderModules(modules.map((file) => file.replaceAll('/', '\\')));
 
   return chunk.code;
+}
+
+function assertReaderModules(files) {
+  expect(files.some((file) => /[\\/]frozenRead\.ts$/.test(file))).toBe(true);
+  expect(files.some((file) => /[\\/](buildKit|electrical|drawings|frozenKit)\.ts$/.test(file))).toBe(false);
 }
 
 it('opens and rejects retained kits through the reader worker without loading manufacturing producers', async () => {

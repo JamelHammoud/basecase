@@ -1,5 +1,20 @@
 import type { Page } from 'playwright-core';
 import type { SavedSceneRecord } from '../src/types/robotics';
+import { retainSelfContactSceneFiles } from './selfContactScene';
+
+export async function openRetainedKitScene(page: Page, scene: Pick<SavedSceneRecord, 'name' | 'parts' | 'project'>) {
+  const record: SavedSceneRecord = {
+    ...scene,
+    id: 'retained-kit-source',
+    globalGoal: '',
+    annotations: [],
+    updatedAt: '2026-11-16T00:00:00.000Z',
+    partCount: scene.parts.length,
+  };
+
+  await retainSelfContactSceneFiles(page, [record]);
+  await openKitScene(page, record);
+}
 
 function seedKitScene(record: SavedSceneRecord) {
   return new Promise<void>((resolve, reject) => {

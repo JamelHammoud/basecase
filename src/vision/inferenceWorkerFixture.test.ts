@@ -91,3 +91,18 @@ it('preserves setup failure and closes the server when browser cleanup rejects',
   expect(close).toHaveBeenCalledTimes(1);
   await expect(fetch(url())).rejects.toThrow();
 });
+
+it('owns custom main-module installation and releases its resources when installation fails', async () => {
+  bundle();
+
+  const close = vi.fn().mockResolvedValue(undefined);
+  const addScriptTag = vi.fn().mockRejectedValue(new Error('Module installation failed'));
+
+  fixture.launch.mockResolvedValue({ pages: () => [{ addScriptTag }], close });
+  await expect(openInferenceWorker(new AbortController().signal, 'camera-fixture.ts')).rejects.toThrow(
+    'Module installation failed',
+  );
+  expect(addScriptTag).toHaveBeenCalledWith({ url: '/worker.js', type: 'module' });
+  expect(close).toHaveBeenCalledTimes(1);
+  await expect(fetch(url())).rejects.toThrow();
+});

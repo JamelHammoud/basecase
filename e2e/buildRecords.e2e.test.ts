@@ -3,10 +3,8 @@ import type { GuidePlan } from '../src/guide/guideTypes';
 import { expect, it } from 'vitest';
 import { openApp } from './harness';
 import { kitArmScene } from '../src/kit/entry.fixtures';
-import { openKitScene } from './kitScene';
-import { retainSelfContactSceneFiles } from './selfContactScene';
+import { openRetainedKitScene } from './kitScene';
 import type { BuildRecord } from '../src/kit/buildRecords';
-import type { SavedSceneRecord } from '../src/types/robotics';
 
 function frozenBuild(page: Page) {
   return page.evaluate(() =>
@@ -24,17 +22,7 @@ it('resumes two independent frozen builds through Build after reload and source 
   const app = await openApp();
 
   try {
-    const scene: SavedSceneRecord = {
-      ...kitArmScene(),
-      id: 'frozen-build-source',
-      globalGoal: '',
-      annotations: [],
-      updatedAt: '2026-11-16T00:00:00.000Z',
-      partCount: 2,
-    };
-
-    await retainSelfContactSceneFiles(app.page, [scene]);
-    await openKitScene(app.page, scene);
+    await openRetainedKitScene(app.page, kitArmScene());
     await app.page.getByRole('tab', { name: 'Build', exact: true }).click();
 
     const create = async (name: string) => {

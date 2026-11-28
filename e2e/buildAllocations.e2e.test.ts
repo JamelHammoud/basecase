@@ -3,8 +3,7 @@ import path from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
 import { listPurchases, savePurchase } from '../electron/backend/purchases.mjs';
 import { buildAllocationApps } from './buildAllocationApps';
-import { openKitScene } from './kitScene';
-import { retainSelfContactSceneFiles } from './selfContactScene';
+import { openKitScene, openRetainedKitScene } from './kitScene';
 import type { Purchases } from '../src/types/robotics';
 import { motor, purchasing, create, rover } from './buildAllocationScene';
 import { allocationCopyBounds, allocationQuantityBounds, narrowBuildPanel } from './buildAllocationLayout';
@@ -20,8 +19,7 @@ it('allocates a rover motor and two printed copies to independent builds through
 
     savePurchase(directory, { key: motor, record: { onHand: 1 } });
     await purchasing(app.page, directory);
-    await retainSelfContactSceneFiles(app.page);
-    await openKitScene(app.page, rover());
+    await openRetainedKitScene(app.page, rover());
     await narrowBuildPanel(app.page);
     await create(app.page, 'Rover', 2);
     await app.page.getByRole('button', { name: 'Rover 1', exact: true }).click();

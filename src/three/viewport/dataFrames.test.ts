@@ -1,6 +1,14 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
-import { linkAnchor, resolveFrame, tfTree, type FrameAnchors, type FrameTransform } from './dataFrames';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  EMPTY_TREE,
+  knowsFrame,
+  linkAnchor,
+  resolveFrame,
+  tfTree,
+  type FrameAnchors,
+  type FrameTransform,
+} from './dataFrames';
 
 const UPRIGHT = [1, 0, 0, 0];
 const TURN_Z = [Math.SQRT1_2, 0, 0, Math.SQRT1_2];
@@ -27,6 +35,59 @@ const at = (m: THREE.Matrix4 | null, local: [number, number, number] = [0, 0, 0]
 const anchors = (links: Record<string, THREE.Matrix4>, base: THREE.Matrix4 | null = null): FrameAnchors => ({
   links: new Map(Object.entries(links)),
   base,
+});
+
+describe('frame membership', () => {
+  it.each([300, 600])('stops reading a %i-edge tree at the first matching parent', (size) => {
+    const tree = tfTree(Array.from({ length: size }, (_, i) => edge(`parent-${i}`, `child-${i}`, [0, 0, 0])));
+    const placed = anchors({ robot: new THREE.Matrix4() });
+    const values = tree.edges.values.bind(tree.edges);
+    const reads = vi.fn();
+
+    vi.spyOn(tree.edges, 'values').mockImplementation(() => {
+      const iterator = values();
+      const next = iterator.next.bind(iterator);
+
+      vi.spyOn(iterator, 'next').mockImplementation(() => {
+        reads();
+
+        return next();
+      });
+
+      return iterator;
+    });
+
+    expect(knowsFrame(tree, 'robot', placed)).toBe(true);
+    expect(knowsFrame(tree, 'child-0', placed)).toBe(true);
+    expect(reads).not.toHaveBeenCalled();
+    expect(knowsFrame(tree, 'parent-0', placed)).toBe(true);
+    expect(reads).toHaveBeenCalledTimes(1);
+
+    reads.mockClear();
+
+    expect(knowsFrame(tree, `parent-${size - 1}`, placed)).toBe(true);
+    expect(reads).toHaveBeenCalledTimes(size);
+
+    reads.mockClear();
+
+    expect(knowsFrame(tree, 'missing', placed)).toBe(false);
+    expect(reads).toHaveBeenCalledTimes(size + 1);
+  });
+
+  it('observes replaced parents and empty trees without retaining membership', () => {
+    const tree = tfTree([edge('old', 'sensor', [0, 0, 0]), edge('current', 'sensor', [1, 0, 0])]);
+    const placed = anchors({ robot: new THREE.Matrix4() });
+
+    expect(knowsFrame(tree, 'old', placed)).toBe(false);
+    expect(knowsFrame(tree, 'current', placed)).toBe(true);
+
+    tree.edges.get('sensor')!.parent = 'next';
+
+    expect(knowsFrame(tree, 'current', placed)).toBe(false);
+    expect(knowsFrame(tree, 'next', placed)).toBe(true);
+    expect(knowsFrame(EMPTY_TREE, 'missing', placed)).toBe(false);
+    expect(knowsFrame(EMPTY_TREE, 'robot', placed)).toBe(true);
+  });
 });
 
 describe('resolving a message frame to the robot', () => {

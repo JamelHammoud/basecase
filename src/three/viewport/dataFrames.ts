@@ -141,7 +141,13 @@ function sameTreeLink(tree: TfTree, root: string, links: FrameAnchors['links']):
 }
 
 export function knowsFrame(tree: TfTree, frame: string, anchors: FrameAnchors): boolean {
-  return anchors.links.has(frame) || tree.edges.has(frame) || [...tree.edges.values()].some((e) => e.parent === frame);
+  if (anchors.links.has(frame) || tree.edges.has(frame)) return true;
+
+  for (const edge of tree.edges.values()) {
+    if (edge.parent === frame) return true;
+  }
+
+  return false;
 }
 
 export function resolveFrame(tree: TfTree, frame: string, at: number, anchors: FrameAnchors): THREE.Matrix4 | null {

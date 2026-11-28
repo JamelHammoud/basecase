@@ -187,6 +187,8 @@ Scan-matching normal estimation passes Jacobi row indices as scalars in `dataLay
 
 Measurements and limits: [Sensor layers and mapping performance evidence](../notes/performance-mapping.md).
 
+- **Frame membership stops at the first matching parent.** `three/viewport/dataFrames.ts` checks robot links and child frames before scanning parent edges directly. Sensor placement and recorded mapping share this lookup without copying the edge list or retaining a membership cache. `dataFrames.test.ts` covers early stopping, absent frames, replaced parents, live parent edits and empty trees. [Evidence](../notes/performance-mapping.md#frame-membership-scans-without-copying-edges).
+
 - **Sibling frame anchors use one selection scan.** `three/viewport/dataFrames.ts` walks each anchored candidate's parent chain once to check its root and depth, retaining the shallowest matching link without candidate arrays or sorting. Equal depths retain tree insertion order. Bounded cycle traversal, root fallback and fresh anchor reads stay unchanged. All sensor drawing and mapping callers share this resolver. `dataFrames.selection.test.ts` checks depth priority, ties, disconnected cycles, anchor edits, source preservation and edge-read counts. [Evidence](../notes/performance-mapping.md#sibling-frame-anchors-use-one-selection-scan).
 
 - **Recorded mapping indexes sensor order once.** `dataLayers/mapFeed.ts` resolves timestamp ties through a call-local sensor-rank map. The Map overlay and Make World reconstruction share this ordering, preserving schema group order, topic order and duplicate-message order. [Evidence](../notes/performance-mapping.md#recorded-mapping-indexes-sensor-order-once).

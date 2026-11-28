@@ -1,7 +1,7 @@
 import { prepareBuildRepair } from '../kit/buildRepairClient';
 import { buildStorage } from '../kit/buildStorage';
 import { storedBuildContent } from '../kit/buildPersistence';
-import { frozenClient } from '../kit/frozenClient';
+import { frozenReadClient } from '../kit/frozenClient';
 import { prepareFrozenBuild } from './prepareFrozenBuild';
 import type { WorkspaceCore } from './useWorkspaceCore';
 
@@ -29,7 +29,7 @@ export async function buildRepairPreview(
   };
   const source = await storedBuildContent(buildStorage, record.configuration ?? record.kit);
   const plan = await prepareBuildRepair(source, snapshot.content, run.signal);
-  const client = frozenClient();
+  const client = frozenReadClient();
 
   run.signal.addEventListener('abort', client.dispose, { once: true });
 

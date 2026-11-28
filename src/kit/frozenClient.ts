@@ -1,6 +1,6 @@
 import type { frozenPartOutput } from './frozenPartOutput';
 import type { KitJob } from './types';
-import { workerClient } from '../utils/workerRpc';
+import { workerClient, type WorkerClient } from '../utils/workerRpc';
 import { type freezeBuildKit, type PreparedFrozenKit, type FrozenKit } from './frozenKit';
 import type { copySourcesFromMeshes } from './frozenCopySources';
 
@@ -14,26 +14,31 @@ type FrozenHandlers = {
   read: (input: PreparedFrozenKit) => Promise<{ result: FrozenKit }>;
 };
 
-export function frozenClient() {
-  return workerClient<FrozenHandlers>(
-    () => new Worker(new URL('./frozen.worker.ts', import.meta.url), { type: 'module' }),
-    async () => {
-      if (typeof document !== 'undefined') throw new Error('Kit export needs a worker.');
+function frozenWorker(spawn: () => Worker) {
+  return workerClient<FrozenHandlers>(spawn, async () => {
+    if (typeof document !== 'undefined') throw new Error('Kit export needs a worker.');
 
-      const { freezeBuildKit, readFrozenKit } = await import('./frozenKit');
-      const { jsonHash } = await import('../utils/geometryHash');
-      const { copySourcesFromMeshes } = await import('./frozenCopySources');
-      const { frozenPartOutput } = await import('./frozenPartOutput');
+    const { freezeBuildKit, readFrozenKit } = await import('./frozenKit');
+    const { jsonHash } = await import('../utils/geometryHash');
+    const { copySourcesFromMeshes } = await import('./frozenCopySources');
+    const { frozenPartOutput } = await import('./frozenPartOutput');
 
-      return {
-        partOutput: async (input) => ({ result: frozenPartOutput(input) }),
-        copySources: async (input) => ({ result: copySourcesFromMeshes(input) }),
-        source: async (input) => ({ result: jsonHash(input) }),
-        prepare: async (input) => ({ result: await freezeBuildKit(input) }),
-        read: async (input) => ({ result: readFrozenKit(input) }),
-      };
-    },
-  );
+    return {
+      partOutput: async (input) => ({ result: frozenPartOutput(input) }),
+      copySources: async (input) => ({ result: copySourcesFromMeshes(input) }),
+      source: async (input) => ({ result: jsonHash(input) }),
+      prepare: async (input) => ({ result: await freezeBuildKit(input) }),
+      read: async (input) => ({ result: readFrozenKit(input) }),
+    };
+  });
+}
+
+export function frozenClient(): WorkerClient<Omit<FrozenHandlers, 'read'>> {
+  return frozenWorker(() => new Worker(new URL('./frozen.worker.ts', import.meta.url), { type: 'module' }));
+}
+
+export function frozenReadClient(): WorkerClient<Pick<FrozenHandlers, 'read'>> {
+  return frozenWorker(() => new Worker(new URL('./frozenRead.worker.ts', import.meta.url), { type: 'module' }));
 }
 
 export async function productionCopySources(input: Parameters<typeof copySourcesFromMeshes>[0]) {

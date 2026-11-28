@@ -1,4 +1,4 @@
-import { readFrozenKit } from './frozenKit';
+import { readFrozenKit } from './frozenRead';
 import type { PreparedFrozenKit } from './frozenContent';
 import { planBuildRevisionRepair } from './buildRepairPlan';
 

@@ -1293,3 +1293,6 @@ The existing console receives one Grip force plot. Console code reads these obse
 The preceding required changed-file check reported force-workflow callback deadlines after the main refresh. [Current verification evidence](../notes/testing-cases.md#grip-force-deadlines-after-main-382aa1189) records that failed observation and subsequent checks without weakening the acceptance declarations.
 
 The complete changed-file selection passes with four local workers and unchanged assertions and deadlines. [Completed verification](../notes/testing-cases.md#completed-force-acceptance-selection) retains the current result and the limits of that observation.
+
+
+All fourteen force workflows and the closure controls remain active on every platform with their original five-second callbacks. [Windows observations on Check 46176811374](../notes/testing-cases.md#grip-force-windows-callbacks-on-check-46176811374) distinguish same-revision intermittent deadlines from a repaired physics or force-observation source.

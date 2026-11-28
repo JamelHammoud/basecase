@@ -2,7 +2,7 @@ import type { AtomicUpdate } from '../utils/keyValueAtomic';
 import type { ListedStore } from '../utils/keyValueStore';
 import { validBuildRepairs } from './buildRepairValidation';
 import { isHash } from '../skills/hash';
-import { frozenClient } from './frozenClient';
+import { frozenReadClient } from './frozenClient';
 import type { PreparedFrozenKit, FrozenAsset } from './frozenContent';
 
 export interface BuildRecord {
@@ -98,7 +98,7 @@ export const assetKey = (hash: string) => `asset:${hash}`;
 export const recordKey = (id: string) => `build:${id}`;
 
 export async function readContent(value: unknown) {
-  const client = frozenClient();
+  const client = frozenReadClient();
 
   if (!value) throw new Error('The build kit is missing.');
 

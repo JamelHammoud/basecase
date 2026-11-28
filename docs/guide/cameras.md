@@ -155,6 +155,8 @@ Measurements and limits: [Camera mat tracking performance evidence](../notes/per
 
 ## Testing coverage
 
+The three compiled live-camera declarations and all ten Person Camera occlusion declarations remain active with their original pixels, signals and deadlines. The offscreen lifecycle regressions cover concurrent compilation and browser acquisition, delayed publication and cleanup after failure or cancellation. [Current platform evidence](../notes/testing-cameras.md#camera-and-offscreen-setup-on-check-46189977255) separates Linux callback failures, Windows compilation and offscreen setup.
+
 [Vision evidence index](../notes/testing-vision.md) maps training, scoring, inspection, image generation, inference startup, camera delivery and tracking evidence to their subsystem owners.
 
 - **Camera refusal on first launch.** The refusal walkthrough in `e2e/firstLaunch.e2e.test.ts` opens its own app per attempt and makes `getUserMedia` reject with `NotAllowedError`. It checks the persistent refusal, the enabled Try on Real Robot button and no scene writes. Camera availability and permission prompts are outside this test's contract, so it supplies the failure explicitly. `cameras/mat/matTracking.test.ts` retains tracking-session ownership and cleanup coverage. [Incident evidence](../notes/testing-cameras.md#camera-refusal-on-first-launch).

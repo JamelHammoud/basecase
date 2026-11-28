@@ -502,6 +502,8 @@ The board browser file is quarantined only on Windows through 28 November 2026 u
 
 ## Testing coverage
 
+Cable Editing retains route anchors, stock, every undo and redo, BOM and portable-scene equality. Schematic retains desktop and web supply edits, connector references and complete archive fingerprints. Routed Board retains real native validation and exact undo/redo. [Cable delivery evidence](../notes/performance-wiring.md#cable-export-on-check-46189977255) and [electrical delivery evidence](../notes/testing-electrical.md#schematic-and-routed-import-on-check-46189977255) record the unresolved current platform boundaries without excluding declarations or changing deadlines.
+
 The desktop and web Kit export fixture starts with a current guide record made by its existing controlled planner. Automatic guide updates therefore have no missing or stale guide to render while Export prepares its own fresh document. The exact single-render, transferred source, assembly coverage, archive HTML, packing, servo map and real 3MF assertions remain. This fixture does not establish automatic-update timing or full rendered-guide latency. [Windows ownership evidence](../notes/testing-manufacturing.md#kit-guide-fixture-ownership-on-check-46160172750) records the failure and candidate limits.
 
 `guide/guideModules.test.ts` covers nested ordering after small-module folding, reparenting on the next call and unchanged source data, alongside its existing geometry and repeat-detection cases. [Module ordering evidence](../notes/performance-assembly.md#build-guide-module-ordering-indexes-children) records the operation counts and limits.

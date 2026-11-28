@@ -299,6 +299,8 @@ Viewport scene synchronization filters only explicit runtime world `sourcePartId
 
 ### Visual finish consumption
 
+The two Appearance renderer declarations remain active, including texture orientation, projection, batch parity, alpha and resource ownership. Their shared offscreen fixture overlaps compilation with browser acquisition while keeping worker initialization after both. Controlled lifecycle assertions retain cancellation, launch-budget and late-browser cleanup coverage. [Current setup evidence and verification limits](../notes/recorded-video-worker-setup.md#offscreen-preparation-on-check-46189977255) distinguish this preparation change from hosted recovery.
+
 `appearance/render.ts` applies the optional appearance declaration after ordinary part construction. The same path serves the viewport, image captures, thumbnails, live cameras and recorded-video reconstruction. It replaces mesh materials without changing geometry, collision surfaces or engineering declarations. Parts without an appearance retain their original materials and color treatment. Existing imported Case world materials keep their own path.
 
 Projection uses a vertex-shader mapping on local mesh XY, XZ or YZ coordinates. Its scale is a uniform, so editing scale does not create another shader program. Texture rotation stays in Three.js texture transforms. Authored UVs survive component decoding, normal creasing and geometry-worker preparation. Supported color maps use sRGB. Normal and combined roughness/metalness maps use linear data, with green roughness and blue metalness.

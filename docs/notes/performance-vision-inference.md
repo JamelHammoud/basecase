@@ -2,6 +2,14 @@
 
 Implementation: [Vision inference](../guide/cameras.md#performance-vision-inference). Shared requirements: [Performance](../guide/performance.md).
 
+## Track eviction selects one lost entry
+
+The shared `ObjectTracker` removes its filtered missed-track array, sort and final identity search when capacity requires an eviction. A single scan retains the oldest eligible entry's index. Equal timestamps keep insertion priority. Matching, aging, capacity limits and output order remain unchanged. The app search found one eviction implementation, shared by every inference source through `TrackingSession`.
+
+`trackerCapacity.test.ts` exercises equal timestamps, refreshed first and last entries, multiple new detections in one frame, retained IDs and coasting state, and refusal to displace matched tracks. Existing `tracker.test.ts` retains scripted tracking, region counting, camera isolation and reset coverage. A scratch comparison against the previous implementation matched complete outputs across 2,000 generated frames with zero to eleven detections from 100 distinct labels.
+
+On macOS with an Apple M5 Pro and Node 26.13.0, nine alternating rounds after one warmup per implementation measured 20,000 updates each. Each round starts with 64 confirmed tracks and introduces one new class per update, forcing capacity eviction. Both implementations use the same prebuilt inputs, a 1,000-miss limit and a long age window to isolate capacity. Median total update time fell from 39.56 ms to 30.37 ms. Local scripts and raw observations are in ignored `scratch/tracker-eviction/`. These are controlled tracker timings, not camera inference, browser or CI measurements. No timing threshold is added to tests.
+
 ## Vision decoders build only retained masks and landmarks
 
 `decodeExtras.test.ts` and `decodeFace.test.ts` compare complete results across 80 generated fixtures each, plus cap boundaries, malformed discarded rows, edits and frozen inputs. With 300 and 600 overlapping generic candidates, mask-value reads fall from 7,200 and 14,400 to 3,612 and 7,212, and landmark reads from 6,000 and 12,000 to 3,010 and 6,010. On equivalent YuNet fixtures, landmark reads fall from 24,000 and 27,000 to 21,010 each. Counts include full validation. These are operation counts without timing assertions or a claim about complete inference time.

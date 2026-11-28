@@ -71,3 +71,8 @@ The declaration, exact scores, retention and historical evidence assertions rema
 ## Windows retained training on Check 46160172750
 
 At `bd4d286130f97803876ecea7d1f8bcbc5581486f`, [Check 46160172750](https://github.com/JamelHammoud/basecase/actions/runs/46160172750) Windows shard 17 configures its backend, seeds its dataset, enters the latency limit and clicks Train, then retains zero saved runs at `visionTraining.e2e.test.ts:58` on both attempts. Model scoring, retained provenance, application and binding assertions are unreached. The log does not distinguish preparation, inference, comparison and persistence, so a storage or ONNX source cause is unestablished. The complete declaration and original metrics, frozen-source, save and application assertions remain active under the existing training investigation. No source correction, timeout increase, retry, exclusion, same-revision Windows pass or changed environment component is claimed.
+
+
+## Saved training run on Check 46194026095
+
+Windows browser shard 17 of [Check 46194026095](https://github.com/JamelHammoud/basecase/actions/runs/46194026095), exact workload `f5af374b4ef7b779707f109664f763449a6dbc6f`, configures the dataset evaluator and clicks Train but retains zero saved runs at `visionTraining.e2e.test.ts:58` on both existing attempts. Preparation, inference, comparison, retention and UI publication remain unseparated. Metrics, saved report and retained-model application assertions are unreached. The real-image, ONNX comparison, persistence and application walkthrough remains active on every platform with its existing assertions and deadlines. No source cause or same-revision Windows pass is established.

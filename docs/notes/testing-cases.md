@@ -1543,3 +1543,26 @@ Exact-workload Windows x64 [force-control diagnostic 46191663872](https://github
 The teacher grading declaration in Windows shard 4 of [Check 46189977255](https://github.com/JamelHammoud/basecase/actions/runs/46189977255), workload `e459566e0a9b55b816a9a8c9c38bdf37383b56d4`, grades both revisions, opens the failing Check and retains two submission tiles before reload. Both nightly attempts then observe zero tiles at line 159. The source of the failed reload is not established by those counts.
 
 Exact-workload [Windows diagnostic 46193915553](https://github.com/JamelHammoud/basecase/actions/runs/46193915553), ticket `06341cab-a4a0-497f-8db5-456437ecdb94`, passes the complete declaration in 22690.4857 ms within a 38805 ms process. Its verified manifest records Windows x64, Node 26.13.1, four CPUs, image `20261123.321.1`, one worker, one independent process, zero retries, quarantine off and tracing. This establishes same-revision Windows intermittency for this declaration only. It does not identify a persistence cause, measure a rate or verify a repair. The declaration and every grading, independent inspection, focus and reload assertion remain active. No source, fixture, deadline or exclusion changes. Verified evidence remains under `scratch/diagnostics/06341cab-a4a0-497f-8db5-456437ecdb94/`.
+
+
+## Case stages on Check 46194026095
+
+The following observations all execute Windows at exact workload `f5af374b4ef7b779707f109664f763449a6dbc6f` in [Check 46194026095](https://github.com/JamelHammoud/basecase/actions/runs/46194026095). None is classified as intermittent from a pass on another platform.
+
+| Path | Last observed boundary |
+| --- | --- |
+| Grip-force positive workflows | Unit shard 2 exceeds the unchanged five-second callbacks for small-cube, tall-carton, asymmetric-payload, short-cylinder, tall-cylinder and heavy-cube. Rollout, signal sampling, retained recording, scoring and replay costs remain unseparated. |
+| Three closure outcomes | The same shard exceeds the five-second callback distinguishing dropping, excessive closure and controlled lift. The log does not identify which rollout or assertion was last completed. |
+| Authored person crossing | Browser shard 13 edits the delayed crossing and waypoint, clicks Try It, then retains drive off at `personEncounters.e2e.test.ts:135`. Startup and early completion remain unseparated. Recording and saved encounter assertions are unreached. |
+| Passive lid | Shard 5 authors Open a Lid and starts its reference, but saves no try at `passiveFixtures.e2e.test.ts:46` on either attempt. Recorded-reference reopening is unreached. |
+| Quadruped Study | Shard 5 starts Run Study but publishes zero of six rows on the first attempt and one of six on the second at `study.e2e.test.ts:84`. The latter shows partial publication, without identifying the remaining candidate stage. Apply and Undo are unreached. |
+| Entered workbench placement | Shard 5 clicks Rehearse but retains no entered evidence at `workbenchPlacement.e2e.test.ts:79` on either attempt. Undo and persistent reopening are unreached. |
+| Seeded trails | Shard 17 never publishes its initial Checks result ending in of 20 at `caseTrails.e2e.test.ts:46` on either attempt. Trail inspection and failed-seed replay are unreached. |
+
+Every declaration, original assertion, platform and callback budget remains active. No causal merge, changed environment component or shared source defect is established for these independent stages. Existing force, person, fixture, Study, placement and trail pipelines retain their coverage. Full-suite recovery remains unverified.
+
+
+Exact-workload Windows x64 [diagnostic 46195533965](https://github.com/JamelHammoud/basecase/actions/runs/46195533965), ticket `bc13ae29-e77d-404e-bab4-fa327571c766`, passes the three-outcome force-control declaration in 2136.8608 ms within a 4629 ms process. Its verified manifest records Node 26.13.1, four CPUs, image `20261123.321.1`, one worker, one process, zero retries, quarantine off and no cleanup errors. This establishes same-revision Windows intermittency only for that closure-control declaration. It does not locate a source cause or establish intermittency for the six positive workflow callbacks, Body Motion or browser paths. The complete original holding, excessive-force and controlled-force assertions remain active. No candidate physics or fixture change is tested.
+
+
+Exact-workload Windows x64 [diagnostic 46195526178](https://github.com/JamelHammoud/basecase/actions/runs/46195526178), ticket `e96febd6-f838-4176-b6fd-503a2273096c`, passes the complete authored-crossing declaration in 36396.0206 ms within a 49120 ms process. It reaches drive startup, saved recording, disabled editor fields and recorded encounter playback. Its verified manifest records Node 26.13.1, four CPUs, image `20261123.321.1`, one worker, one process, zero retries, quarantine off and tracing. This establishes same-revision Windows intermittency for that declaration without attributing the original startup delay or measuring its rate. The snapshot has no browser errors. The process retains the existing Vite shutdown warning despite an empty manifest cleanup array. No person or startup source repair is claimed.

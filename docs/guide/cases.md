@@ -1303,3 +1303,8 @@ All fourteen force workflows and the closure controls remain active on every pla
 
 
 [The exact-workload Linux closure observation](../notes/testing-cases.md#grip-force-linux-closure-on-check-46176811374) establishes intermittency only for the three-outcome force-control declaration. All fourteen positive workflows, deterministic retention, persistence, refusal and cancellation assertions stay active with their original deadlines. The other Linux and Windows force callback failures remain separate unresolved boundaries.
+
+
+Force workflows and closure controls, authored person crossings, passive lid recording, quadruped Study, entered-workbench persistence and seeded trail replay retain their complete active declarations, assertions and deadlines. [Check 46194026095 stages](../notes/testing-cases.md#case-stages-on-check-46194026095) record the distinct Windows callback, startup, partial-publication and initial-result boundaries. Later recording, Apply, Undo and reopening behavior remains covered by declarations even where that run did not reach its assertions.
+
+The real-image training comparison and retained-model application walkthrough remains active on every platform with its original assertions and deadlines. [Windows training retention](../notes/testing-vision-training.md#saved-training-run-on-check-46194026095) records its unresolved preparation, inference, comparison and saved-run publication stages.

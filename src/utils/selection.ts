@@ -136,25 +136,29 @@ export function distributeParts(all: ScenePart[], ids: string[], axis: Axis): Sc
 
   if (sel.length < 3) return all;
 
-  const bounds = new Map(sel.map((p) => [p, partBounds(p)]));
-  const center = (p: ScenePart) => bounds.get(p)!.min[axis] + bounds.get(p)!.max[axis];
+  const measured = sel.map((part) => {
+    const bounds = partBounds(part);
+    const min = bounds.min[axis];
+    const max = bounds.max[axis];
+
+    return { part, min, max, center: min + max, size: max - min };
+  });
   const precise = sel.some((p) => p.sheetTransform);
 
-  sel.sort((a, b) => center(a) - center(b));
+  measured.sort((a, b) => a.center - b.center);
 
-  const size = (p: ScenePart) => bounds.get(p)!.max[axis] - bounds.get(p)!.min[axis];
-  const first = bounds.get(sel[0])!.min[axis];
-  const last = bounds.get(sel[sel.length - 1])!.max[axis];
-  const total = sel.reduce((sum, p) => sum + size(p), 0);
-  const gap = (last - first - total) / (sel.length - 1);
+  const first = measured[0].min;
+  const last = measured[measured.length - 1].max;
+  const total = measured.reduce((sum, entry) => sum + entry.size, 0);
+  const gap = (last - first - total) / (measured.length - 1);
   const next = new Map<string, number>();
   let cursor = first;
 
-  for (const p of sel) {
-    const at = p.position[axis] + cursor - bounds.get(p)!.min[axis];
+  for (const { part, min, size } of measured) {
+    const at = part.position[axis] + cursor - min;
 
-    next.set(p.id, precise ? at : r(at));
-    cursor += size(p) + gap;
+    next.set(part.id, precise ? at : r(at));
+    cursor += size + gap;
   }
 
   return all.map((p) => {

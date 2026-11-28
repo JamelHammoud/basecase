@@ -92,17 +92,20 @@ function* candidateCenters(face: FlatFace): Generator<[number, number]> {
     maxY = Math.max(maxY, y);
   }
 
-  const grid: Array<[number, number]> = [];
-
-  for (let i = 0; i <= GRID; i++)
-    for (let j = 0; j <= GRID; j++) grid.push([minX + ((maxX - minX) * i) / GRID, minY + ((maxY - minY) * j) / GRID]);
-
+  const grid: Array<{ at: [number, number]; distance: number }> = [];
   const [cx, cy] = face.centroid;
-  const distance = ([x, y]: [number, number]) => Math.hypot(x - cx, y - cy);
 
-  grid.sort((a, b) => distance(a) - distance(b) || a[0] - b[0] || a[1] - b[1]);
+  for (let i = 0; i <= GRID; i++) {
+    for (let j = 0; j <= GRID; j++) {
+      const at: [number, number] = [minX + ((maxX - minX) * i) / GRID, minY + ((maxY - minY) * j) / GRID];
 
-  for (const point of grid) if (insideFace(face, point)) yield point;
+      grid.push({ at, distance: Math.hypot(at[0] - cx, at[1] - cy) });
+    }
+  }
+
+  grid.sort((a, b) => a.distance - b.distance || a.at[0] - b.at[0] || a.at[1] - b.at[1]);
+
+  for (const { at } of grid) if (insideFace(face, at)) yield at;
 }
 
 export function fitLabel(face: FlatFace, text: string): LabelSpot | null {

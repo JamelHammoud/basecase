@@ -3,8 +3,6 @@ import { LiveFeed } from './liveFeed';
 import type { VisionFrameConnection } from './visionSession';
 import type { CameraView } from './views';
 
-vi.mock('./liveStage', () => ({ LARGE_SIZE: [640, 480], TILE_SIZE: [320, 240] }));
-
 const meshFiles = vi.hoisted(() => vi.fn());
 
 vi.mock('../three/componentMeshes', () => ({ renderMeshFiles: meshFiles }));

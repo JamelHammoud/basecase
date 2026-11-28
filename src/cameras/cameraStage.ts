@@ -7,8 +7,6 @@ import type { ShotVisionResult } from './shotVision';
 import type { CameraView } from './views';
 import type { CameraTrainingFrame, CameraTrainingRequest } from './trainingTypes';
 
-export { LARGE_SIZE, TILE_SIZE } from './liveStage';
-
 export interface CameraStageJob {
   parts: ScenePart[];
   world: ScenePart[];

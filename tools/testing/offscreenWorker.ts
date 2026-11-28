@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { build, normalizePath } from 'vite';
-import { chromium } from 'playwright-core';
+import { chromium, type Page } from 'playwright-core';
 
 interface WorkerHost extends Window {
   renderTestWorker: Worker;
@@ -82,27 +82,45 @@ function initializeWorker(): Promise<void> {
   });
 }
 
+function runWorker<T>(page: Page, argument: unknown): Promise<T> {
+  return page.evaluate(
+    (payload) =>
+      new Promise<T>((resolve, reject) => {
+        const host = window as unknown as WorkerHost;
+
+        if (host.renderTestError) return reject(new Error(host.renderTestError));
+
+        const id = ++host.renderTestNextId;
+
+        host.renderTestWaiting.set(id, { resolve: (value) => resolve(value as T), reject });
+        host.renderTestWorker.postMessage({ id, payload });
+      }),
+    argument,
+  );
+}
+
 export async function openOffscreenWorker(
   modulePath: string,
   exported: string,
   { signal, timeout = 15000 }: OffscreenWorkerOptions = {},
 ): Promise<OffscreenTestWorker> {
   const started = performance.now();
+  const phase = (stage: string) =>
+    console.info('offscreen fixture', { stage, elapsedMs: Math.round(performance.now() - started) });
 
   signal?.throwIfAborted();
 
-  const code = await workerCode(modulePath, exported);
-
-  signal?.throwIfAborted();
+  let code = '';
 
   const server = createServer((request, response) => {
     response.setHeader('content-type', request.url === '/worker.js' ? 'text/javascript' : 'text/html');
     response.end(request.url === '/worker.js' ? code : '<!doctype html><title>World rendering test</title>');
   });
 
-  let browser: Awaited<ReturnType<typeof chromium.launchPersistentContext>> | null = null;
+  let browser: Awaited<ReturnType<typeof chromium.launchPersistentContext>> | undefined;
   let closed = false;
   let closing: Promise<void> | undefined;
+  const acquiring: Promise<unknown>[] = [];
   const close = () => {
     closed = true;
     signal?.removeEventListener('abort', abort);
@@ -136,50 +154,54 @@ export async function openOffscreenWorker(
 
     if (!address || typeof address === 'string') throw new Error('Expected test server port');
 
-    const launched = await chromium.launchPersistentContext('', {
-      channel: 'chrome',
-      headless: true,
-      timeout: Math.max(1, timeout - (performance.now() - started)),
-      ignoreDefaultArgs: ['about:blank'],
-      args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', `--app=http://127.0.0.1:${address.port}/`],
+    phase('bundle');
+
+    const compiling = workerCode(modulePath, exported).then((compiled) => {
+      code = compiled;
+      phase('bundle ready');
     });
 
-    if (closed) {
-      await launched.close();
-      signal?.throwIfAborted();
+    phase('browser');
 
-      throw new Error('Worker setup closed');
-    }
+    const launching = chromium
+      .launchPersistentContext('', {
+        channel: 'chrome',
+        headless: true,
+        timeout: Math.max(1, timeout - (performance.now() - started)),
+        ignoreDefaultArgs: ['about:blank'],
+        args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', `--app=http://127.0.0.1:${address.port}/`],
+      })
+      .then(async (launched) => {
+        if (closed) {
+          await launched.close();
+          signal?.throwIfAborted();
 
-    browser = launched;
+          throw new Error('Worker setup closed');
+        }
 
-    const page = browser.pages()[0];
+        browser = launched;
+        phase('browser ready');
+      });
+
+    acquiring.push(compiling, launching);
+    await Promise.all(acquiring);
+    signal?.throwIfAborted();
+
+    const page = browser?.pages()[0];
 
     if (!page) throw new Error('Expected test page');
 
+    phase('worker');
     await page.evaluate(initializeWorker);
+    phase('worker ready');
     signal?.throwIfAborted();
 
     return {
       close,
-      run: <T>(argument: unknown) =>
-        page.evaluate(
-          (payload) =>
-            new Promise<T>((resolve, reject) => {
-              const host = window as unknown as WorkerHost;
-
-              if (host.renderTestError) return reject(new Error(host.renderTestError));
-
-              const id = ++host.renderTestNextId;
-
-              host.renderTestWaiting.set(id, { resolve: (value) => resolve(value as T), reject });
-              host.renderTestWorker.postMessage({ id, payload });
-            }),
-          argument,
-        ),
+      run: <T>(argument: unknown) => runWorker<T>(page, argument),
     };
   } catch (error) {
-    await close();
+    await close().finally(() => Promise.allSettled(acquiring));
 
     throw error;
   }

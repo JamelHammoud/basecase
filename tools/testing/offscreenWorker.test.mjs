@@ -1,11 +1,11 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openOffscreenWorker } from './offscreenWorker.ts';
 
-const state = vi.hoisted(() => ({ launch: vi.fn(), servers: [] }));
+const state = vi.hoisted(() => ({ launch: vi.fn(), build: vi.fn(), servers: [] }));
 
 vi.mock('vite', async (original) => ({
   ...(await original()),
-  build: async () => ({ output: [{ type: 'chunk', code: '' }] }),
+  build: (...args) => state.build(...args),
 }));
 vi.mock('playwright-core', () => ({
   chromium: { launch: state.launch, launchPersistentContext: state.launch },
@@ -25,10 +25,15 @@ vi.mock('node:http', async (original) => {
   };
 });
 
+beforeEach(() => {
+  state.build.mockResolvedValue({ output: [{ type: 'chunk', code: '' }] });
+});
+
 afterEach(() => {
   state.servers.forEach((server) => server.close());
   state.servers.length = 0;
   state.launch.mockReset();
+  state.build.mockReset();
 });
 
 it('closes the listening server when Chrome cannot launch', async () => {
@@ -40,7 +45,7 @@ it('closes the listening server when Chrome cannot launch', async () => {
 });
 
 it('deducts time already spent in setup from the Chrome launch budget', async () => {
-  const clock = vi.spyOn(performance, 'now').mockReturnValueOnce(100).mockReturnValueOnce(700);
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(700).mockReturnValueOnce(100);
 
   state.launch.mockRejectedValue(new Error('Chrome unavailable'));
 
@@ -182,4 +187,71 @@ it('closes the server when setup is cancelled before Chrome returns', async () =
     launch.reject(controller.signal.reason);
     await opening.catch(() => undefined);
   }
+});
+
+it('starts Chrome while compilation is pending and initializes only after both are ready', async () => {
+  const built = Promise.withResolvers();
+  const page = { evaluate: vi.fn() };
+  const close = vi.fn();
+
+  state.build.mockReturnValue(built.promise);
+  state.launch.mockResolvedValue({ pages: () => [page], close });
+
+  const opening = openOffscreenWorker('fixture.ts', 'capture');
+
+  await vi.waitFor(() => expect(state.build).toHaveBeenCalledOnce());
+
+  try {
+    await vi.waitFor(() => expect(state.launch).toHaveBeenCalledOnce());
+    expect(page.evaluate).not.toHaveBeenCalled();
+  } finally {
+    built.resolve({ output: [{ type: 'chunk', code: '' }] });
+    await (await opening).close();
+  }
+
+  expect(page.evaluate).toHaveBeenCalledOnce();
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('closes a late Chrome acquisition after compilation fails', async () => {
+  const built = Promise.withResolvers();
+  const launched = Promise.withResolvers();
+  const close = vi.fn();
+  const pages = vi.fn();
+
+  state.build.mockReturnValue(built.promise);
+  state.launch.mockReturnValue(launched.promise);
+
+  const opening = openOffscreenWorker('fixture.ts', 'capture');
+  const rejected = expect(opening).rejects.toThrow('Compile failed');
+
+  await vi.waitFor(() => expect(state.build).toHaveBeenCalledOnce());
+  built.reject(new Error('Compile failed'));
+  await vi.waitFor(() => expect(state.servers[0].listening).toBe(false));
+  launched.resolve({ close, pages });
+  await rejected;
+  expect(close).toHaveBeenCalledOnce();
+  expect(pages).not.toHaveBeenCalled();
+  expect(state.servers.every((server) => !server.listening)).toBe(true);
+});
+
+it('closes an acquired browser when cancelled during compilation without initializing the worker', async () => {
+  const built = Promise.withResolvers();
+  const controller = new AbortController();
+  const page = { evaluate: vi.fn() };
+  const close = vi.fn();
+
+  state.build.mockReturnValue(built.promise);
+  state.launch.mockResolvedValue({ pages: () => [page], close });
+
+  const opening = openOffscreenWorker('fixture.ts', 'capture', { signal: controller.signal });
+  const rejected = expect(opening).rejects.toThrow('Setup cancelled');
+
+  await vi.waitFor(() => expect(state.launch).toHaveBeenCalledOnce());
+  controller.abort(new Error('Setup cancelled'));
+  built.resolve({ output: [{ type: 'chunk', code: '' }] });
+  await rejected;
+  expect(close).toHaveBeenCalledOnce();
+  expect(page.evaluate).not.toHaveBeenCalled();
+  expect(state.servers[0].listening).toBe(false);
 });

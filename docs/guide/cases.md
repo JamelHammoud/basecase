@@ -897,6 +897,8 @@ The `League adjudication` workflow is dispatched explicitly with `fixture`, `cre
 
 ## Testing coverage
 
+The force matrix, three-way closure controls and archive persistence remain active with their original ceilings and holding contract. Both ordinary Study stories retain Checks, complete design application and undo coverage. [Current Windows evidence](../notes/testing-cases.md#windows-force-and-study-on-check-46189977255) separates force deadlines from missing quadruped rows. The condition-inspection story retains its real ONNX evaluator and historical-member assertions. [Current training evidence](../notes/testing-vision-conditions.md#training-persistence-on-check-46189977255) records its unresolved saved-run boundary.
+
 [Vision evidence index](../notes/testing-vision.md) maps training, scoring, inspection, image generation, inference startup, camera delivery and tracking evidence to their subsystem owners.
 
 ### Simulated policy corrections

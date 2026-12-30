@@ -311,7 +311,7 @@
     "node": ">=26.13.1"
   },
   "overrides": {
-    "minimatch": "^11.0.3",
+    "minimatch": "^11.0.31",
     "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
   },
   "productName": "Basecase"
